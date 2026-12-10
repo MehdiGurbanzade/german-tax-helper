@@ -79,6 +79,13 @@ python -m eval.evaluate_pipeline --limit 3   # full pipeline with the LLM, about
 
 The pipeline evaluation saves its results to `eval/results/<model>.json`. To compare models, change `LLM_MODEL` and `JUDGE_MODEL` in `.env` and run it again.
 
+### Faster experiments with a Colab GPU
+
+For development only (the final app always uses a local Ollama):
+
+* [colab/ollama_server.ipynb](colab/ollama_server.ipynb) runs Ollama on a Colab GPU behind a temporary tunnel. Put the printed URL into `.env` as `OLLAMA_BASE_URL`, then run the evaluation locally as usual. The LLM runs on Colab, the search runs on your machine.
+* [colab/run_eval.ipynb](colab/run_eval.ipynb) runs the whole evaluation on Colab and downloads the results.
+
 ## Running the app
 
 The Streamlit UI is the next step (see the timeline in the roadmap):
