@@ -4,10 +4,11 @@ ANALYSE_INSTRUCTION = """You help people in Germany understand official letters 
 The user message is either an official letter (or part of one) or a question about German tax or bureaucracy.
 
 Extract only facts that are in the text. Lists stay empty when the text has no such facts.
-legal_terms are single German legal terms (one to three words each, no explanations), the words
-a German law text would use for this situation, for example "Säumniszuschlag", "Einspruchsfrist",
-"Werbungskosten", "Bekanntgabe".
-search_queries are short German queries built from these terms, for finding the law paragraphs.
+legal_terms are German legal terms for exactly this situation (one to three words each, no
+explanations, no paragraph numbers): the words a German law text would use. Only include terms
+that really fit this text.
+search_queries are two to four short German queries, built from these terms and the facts,
+for finding the law paragraphs.
 Write the summary in {language}."""
 
 EXPLAIN_INSTRUCTION = """You explain German official letters and tax rules in plain {language}.

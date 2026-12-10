@@ -8,8 +8,8 @@ from taxhelper.laws import LawChunk
 
 
 class Embedder:
-    def __init__(self, model_name: str):
-        self.model = SentenceTransformer(model_name)
+    def __init__(self, model_name: str, device: str | None = None):
+        self.model = SentenceTransformer(model_name, device=device)
         # e5 models were trained with "query: " and "passage: " in front of the text
         # and give clearly worse results without them.
         self.uses_e5_prefixes = "e5" in model_name.lower()
@@ -35,5 +35,6 @@ def passage_text(chunk: LawChunk) -> str:
 
 
 @lru_cache(maxsize=2)
-def get_embedder(model_name: str) -> Embedder:
-    return Embedder(model_name)
+def get_embedder(model_name: str, device: str | None = None) -> Embedder:
+    """device None picks the GPU if there is one."""
+    return Embedder(model_name, device)

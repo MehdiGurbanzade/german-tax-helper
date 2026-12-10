@@ -44,19 +44,20 @@ LOW_TEMPERATURE = types.GenerateContentConfig(temperature=0.2)
 def build_workflow(settings: Settings, retriever: LawRetriever) -> Workflow:
     os.environ["OLLAMA_API_BASE"] = settings.ollama_base_url
 
-    analyse = Agent(name="analyse", model=_ollama(settings.llm_model, MAX_ANALYSIS_TOKENS, LetterAnalysis),
+    context = settings.context_tokens
+    analyse = Agent(name="analyse", model=_ollama(settings.llm_model, context, MAX_ANALYSIS_TOKENS, LetterAnalysis),
                     instruction=ANALYSE_INSTRUCTION, generate_content_config=LOW_TEMPERATURE)
-    explain = Agent(name="explain", model=_ollama(settings.llm_model, MAX_ANSWER_TOKENS),
+    explain = Agent(name="explain", model=_ollama(settings.llm_model, context, MAX_ANSWER_TOKENS),
                     instruction=EXPLAIN_INSTRUCTION, generate_content_config=LOW_TEMPERATURE)
-    judge = Agent(name="judge", model=_ollama(settings.judge_model, MAX_JUDGE_TOKENS, JudgeVerdict),
+    judge = Agent(name="judge", model=_ollama(settings.judge_model, context, MAX_JUDGE_TOKENS, JudgeVerdict),
                   instruction=JUDGE_INSTRUCTION, generate_content_config=LOW_TEMPERATURE)
 
     def retrieve(node_input, ctx):
         analysis = _parse(LetterAnalysis, node_input)
         ctx.state["analysis"] = analysis
         ctx.state["analysis_summary"] = analysis.get("summary", "")
-        queries = [ctx.state["user_text"][:MAX_QUERY_CHARS], *analysis.get("search_queries", [])]
-        hits = retriever.search_many(queries, settings.top_k)
+        hits = retriever.search(ctx.state["user_text"][:MAX_QUERY_CHARS], settings.top_k,
+                                extra_queries=analysis.get("search_queries", []))
         ctx.state["sources"] = [{"citation": hit.chunk.citation, "title": hit.chunk.title, "text": hit.chunk.text}
                                 for hit in hits]
         ctx.state["sources_text"] = _format_sources(ctx.state["sources"])
@@ -122,13 +123,17 @@ def _fail_or_finish(ctx, problem: str) -> Event:
     return Event(route="give_up", output=ctx.state["answer"])
 
 
-def _ollama(model_name: str, max_tokens: int, json_schema=None) -> LiteLlm:
-    """With a schema, Ollama constrains the output to that JSON structure (its "format" option)."""
+def _ollama(model_name: str, context_tokens: int, max_tokens: int, json_schema=None) -> LiteLlm:
+    """With a schema, Ollama constrains the output to that JSON structure (its "format" option).
+
+    Ollama cuts prompts longer than its context window without an error, and its default (4096)
+    is too small for six law texts plus the instructions, so the window is set explicitly.
+    """
     extra = {}
     if json_schema is not None:
         extra["response_format"] = {"type": "json_schema", "json_schema": {
             "name": json_schema.__name__, "schema": json_schema.model_json_schema()}}
-    return LiteLlm(model=f"ollama_chat/{model_name}", max_tokens=max_tokens, **extra)
+    return LiteLlm(model=f"ollama_chat/{model_name}", max_tokens=max_tokens, num_ctx=context_tokens, **extra)
 
 
 def _format_sources(sources: list[dict]) -> str:

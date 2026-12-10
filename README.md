@@ -60,13 +60,31 @@ python check_setup.py
 
 It checks the Python version, the packages, the connection to Ollama, and whether the models from `.env` are pulled. If everything says OK, you're ready.
 
-## Running the app
+## Building the search index
 
-Coming in the next days (see the timeline in the roadmap). The plan is:
+Once, and again after changing `LAWS` or `EMBEDDING_MODEL` in `.env`:
 
 ```bash
-python -m taxhelper.build_index   # downloads the laws once and builds the search index
-streamlit run app.py              # opens the app in the browser
+python -m taxhelper.build_index
+```
+
+It downloads the laws into `data/laws/`, splits them into about 3 000 chunks and stores their embeddings in `data/qdrant/`. The first run also downloads the embedding model (about 2.3 GB for `BAAI/bge-m3`) and takes a few minutes.
+
+## Evaluation
+
+```bash
+python -m eval.evaluate_retrieval            # search only, fast
+python -m eval.evaluate_pipeline --limit 3   # full pipeline with the LLM, about 1 to 2 min per question
+```
+
+The pipeline evaluation saves its results to `eval/results/<model>.json`. To compare models, change `LLM_MODEL` and `JUDGE_MODEL` in `.env` and run it again.
+
+## Running the app
+
+The Streamlit UI is the next step (see the timeline in the roadmap):
+
+```bash
+streamlit run app.py
 ```
 
 ## Planned folder structure

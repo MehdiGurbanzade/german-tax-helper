@@ -16,6 +16,8 @@ class Settings:
     law_ids: tuple[str, ...]
     data_dir: Path
     top_k: int
+    context_tokens: int
+    query_embedding_device: str | None
 
     @property
     def laws_dir(self) -> Path:
@@ -40,6 +42,8 @@ def load_settings() -> Settings:
         law_ids=tuple(law.strip() for law in _required("LAWS").split(",") if law.strip()),
         data_dir=Path(os.getenv("DATA_DIR", "data")),
         top_k=int(os.getenv("TOP_K", "6")),
+        context_tokens=int(os.getenv("LLM_CONTEXT_TOKENS", "8192")),
+        query_embedding_device=os.getenv("QUERY_EMBEDDING_DEVICE") or None,
     )
 
 
