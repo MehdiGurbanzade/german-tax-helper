@@ -1,0 +1,23 @@
+[
+  {"question": "Das Finanzamt hat mir einen Verspätungszuschlag festgesetzt, weil ich meine Steuererklärung zu spät abgegeben habe. Ist das rechtens?", "language": "de", "expected": ["§ 152 AO"]},
+  {"question": "I received my tax assessment and I think it is wrong. How long do I have to object?", "language": "en", "expected": ["§ 355 AO"]},
+  {"question": "Ich habe meine Steuernachzahlung zwei Monate zu spät überwiesen und jetzt verlangt das Finanzamt zusätzlich Geld. Was ist das?", "language": "de", "expected": ["§ 240 AO"]},
+  {"question": "Why is the tax office charging me interest on my additional tax payment?", "language": "en", "expected": ["§ 233a AO"]},
+  {"question": "When is a letter from the tax office considered delivered if it was sent by post?", "language": "en", "expected": ["§ 122 AO"]},
+  {"question": "Bis wann muss ich meine Einkommensteuererklärung abgeben?", "language": "de", "expected": ["§ 149 AO"]},
+  {"question": "I work from home three days a week. Can I deduct anything for that?", "language": "en", "expected": ["§ 4 EStG", "§ 9 EStG"]},
+  {"question": "Kann ich die Fahrten zwischen Wohnung und Arbeitsstätte von der Steuer absetzen?", "language": "de", "expected": ["§ 9 EStG"]},
+  {"question": "Is there a flat amount for work-related expenses if I don't have receipts?", "language": "en", "expected": ["§ 9a EStG"]},
+  {"question": "Ich habe einen Handwerker für die Renovierung meiner Wohnung bezahlt. Bekomme ich dafür eine Steuerermäßigung?", "language": "de", "expected": ["§ 35a EStG"]},
+  {"question": "What tax allowance do I get for my children?", "language": "en", "expected": ["§ 32 EStG"]},
+  {"question": "Up to which income do I pay no income tax at all?", "language": "en", "expected": ["§ 32a EStG"]},
+  {"question": "Ich mache mich selbstständig und verdiene wenig. Muss ich Umsatzsteuer auf meinen Rechnungen ausweisen?", "language": "de", "expected": ["§ 19 UStG"]},
+  {"question": "Which products are taxed at the reduced VAT rate of 7 percent?", "language": "en", "expected": ["§ 12 UStG"]},
+  {"question": "Die Behörde hat gegen mich entschieden, ohne mich vorher anzuhören. Darf sie das?", "language": "de", "expected": ["§ 28 VwVfG"]},
+  {"question": "Does an authority have to explain the reasons for its decision in writing?", "language": "en", "expected": ["§ 39 VwVfG"]},
+  {"question": "Muss ich die Steuer trotzdem zahlen, wenn ich Einspruch eingelegt habe?", "language": "de", "expected": ["§ 361 AO"]},
+  {"question": "My tax assessment says it is issued 'subject to review'. What does that mean?", "language": "en", "expected": ["§ 164 AO"]},
+  {"question": "Ich war im Krankenhaus und habe die Einspruchsfrist verpasst. Kann ich trotzdem noch etwas tun?", "language": "de", "expected": ["§ 110 AO"]},
+  {"question": "Can I deduct donations to a charity from my taxes?", "language": "en", "expected": ["§ 10b EStG"]},
+  {"question": "Wie viele Jahre kann das Finanzamt einen Steuerbescheid noch ändern?", "language": "de", "expected": ["§ 169 AO"]}
+]

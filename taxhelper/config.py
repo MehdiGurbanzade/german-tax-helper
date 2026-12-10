@@ -1,0 +1,50 @@
+"""All settings come from the .env file, so no model name or path is hardcoded."""
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+
+@dataclass(frozen=True)
+class Settings:
+    ollama_base_url: str
+    llm_model: str
+    judge_model: str
+    embedding_model: str
+    law_ids: tuple[str, ...]
+    data_dir: Path
+    top_k: int
+
+    @property
+    def laws_dir(self) -> Path:
+        return self.data_dir / "laws"
+
+    @property
+    def chunks_file(self) -> Path:
+        return self.data_dir / "chunks.jsonl"
+
+    @property
+    def qdrant_dir(self) -> Path:
+        return self.data_dir / "qdrant"
+
+
+def load_settings() -> Settings:
+    load_dotenv()
+    return Settings(
+        ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+        llm_model=_required("LLM_MODEL"),
+        judge_model=os.getenv("JUDGE_MODEL") or _required("LLM_MODEL"),
+        embedding_model=_required("EMBEDDING_MODEL"),
+        law_ids=tuple(law.strip() for law in _required("LAWS").split(",") if law.strip()),
+        data_dir=Path(os.getenv("DATA_DIR", "data")),
+        top_k=int(os.getenv("TOP_K", "6")),
+    )
+
+
+def _required(name: str) -> str:
+    value = os.getenv(name)
+    if not value:
+        raise RuntimeError(f"{name} is not set. Copy .env.example to .env and fill it in.")
+    return value
