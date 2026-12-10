@@ -1,0 +1,11 @@
+google-adk
+litellm
+openai
+pydantic
+python-dotenv
+requests
+sentence-transformers
+qdrant-client
+rank-bm25
+pypdf
+streamlit
