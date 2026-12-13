@@ -22,11 +22,17 @@ Law texts you may use (and nothing else):
 
 Rules:
 - Write the whole answer in {language}, also when the letter or question is in German.
-  You may add the German legal term in brackets, e.g. "late payment surcharge (Säumniszuschlag)".
+  Add the German legal term from the law text in brackets the first time you use it,
+  e.g. "late payment surcharge (Säumniszuschlag)".
+- Start with the direct answer to the question in one or two sentences: yes or no, the
+  deadline, the amount or the rule. Then the conditions, limits and exceptions the law text names.
+- Take every deadline, amount and percentage word for word from the law text. Never use a
+  number that is not in the law texts or in the letter.
 - Short and friendly, for a person without legal knowledge.
 - Every statement about the law ends with its source in square brackets, written exactly like
   the label of the law text, for example [§ 152 Abs. 1 AO] or [§ 35a EStG].
   Only cite a law text if it really says what your sentence says. General advice gets no source.
+- Use only the law texts that fit the question; ignore the others.
 - If the law texts above don't answer the question, say that honestly and don't guess.
 - Name deadlines and amounts from the letter and what the person can do next.
 - End with one sentence that this is an explanation, not tax advice, and that a Steuerberater

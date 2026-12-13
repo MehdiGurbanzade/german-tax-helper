@@ -18,11 +18,12 @@ LANGUAGES = {"de": "German", "en": "English"}
 
 
 @dataclass
-class HelperResult:
+class Explanation:
     answer: str
     analysis: dict
     sources: list[dict]
     citation_check: dict
+    number_check: dict
     judge: dict | None
     rounds: int
     warning: str | None
@@ -38,7 +39,7 @@ class TaxHelper:
         self.runner = Runner(app_name=APP_NAME, agent=self.workflow, session_service=self.sessions)
 
     async def explain(self, text: str, language_code: str,
-                      on_step: Callable[[str], None] | None = None) -> HelperResult:
+                      on_step: Callable[[str], None] | None = None) -> Explanation:
         """on_step is called with the name of every finished step, so the UI can show progress."""
         session = await self.sessions.create_session(
             app_name=APP_NAME, user_id=USER_ID, state={"language": LANGUAGES[language_code]})
@@ -53,11 +54,12 @@ class TaxHelper:
                     on_step(step)
 
         state = (await self.sessions.get_session(app_name=APP_NAME, user_id=USER_ID, session_id=session.id)).state
-        return HelperResult(
+        return Explanation(
             answer=state.get("answer", ""),
             analysis=state.get("analysis", {}),
             sources=state.get("sources", []),
             citation_check=state.get("citation_check", {}),
+            number_check=state.get("number_check", {}),
             judge=state.get("judge"),
             rounds=state.get("round", 1),
             warning=state.get("warning"),

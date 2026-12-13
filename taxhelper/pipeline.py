@@ -1,27 +1,24 @@
-"""The ADK workflow (Session 6): analyse -> retrieve -> explain -> citation check -> judge, with a revision loop.
+"""The ADK workflow (Session 6): analyse -> retrieve -> explain -> hard checks -> judge, with a revision loop.
 
-    START -> remember_input -> analyse -> retrieve -> explain -> check_answer_citations
-                                                        ^          | pass          | fail
-                                                        |          v               v
-                                                        |        judge -> route_after_judge
-                                                        |                  | fail      | pass
-                                                        +-- revise <-------+           v
-                                                                                     finish
-After MAX_ROUNDS a failed check goes to finish ("give_up") and the answer is shown with a warning.
+    START -> remember_input -> analyse -> retrieve -> explain -> check_answer -> judge -> route_after_judge -> finish
+
+check_answer (citations and numbers, in Python) and route_after_judge (the LLM judge) both send a
+failed answer to revise, which runs explain again with the feedback. After MAX_ROUNDS a failed check
+goes to finish ("give_up") and the answer is shown with a warning.
 """
 
 import json
-import os
 import re
 
 from google.adk import Agent, Workflow
 from google.adk.events.event import Event
-from google.adk.models.lite_llm import LiteLlm
 from google.genai import types
 from pydantic import ValidationError
 
-from taxhelper.citations import check_citations
+from taxhelper.citations import CitationCheck, check_citations
 from taxhelper.config import Settings
+from taxhelper.models import build_model
+from taxhelper.numbers import NumberCheck, check_numbers
 from taxhelper.prompts import ANALYSE_INSTRUCTION, EXPLAIN_INSTRUCTION, JUDGE_INSTRUCTION, REVISION_NOTE
 from taxhelper.retrieval import LawRetriever
 from taxhelper.schemas import JudgeVerdict, LetterAnalysis
@@ -42,14 +39,11 @@ LOW_TEMPERATURE = types.GenerateContentConfig(temperature=0.2)
 
 
 def build_workflow(settings: Settings, retriever: LawRetriever) -> Workflow:
-    os.environ["OLLAMA_API_BASE"] = settings.ollama_base_url
-
-    context = settings.context_tokens
-    analyse = Agent(name="analyse", model=_ollama(settings.llm_model, context, MAX_ANALYSIS_TOKENS, LetterAnalysis),
+    analyse = Agent(name="analyse", model=build_model(settings.llm_model, settings, MAX_ANALYSIS_TOKENS, LetterAnalysis),
                     instruction=ANALYSE_INSTRUCTION, generate_content_config=LOW_TEMPERATURE)
-    explain = Agent(name="explain", model=_ollama(settings.llm_model, context, MAX_ANSWER_TOKENS),
+    explain = Agent(name="explain", model=build_model(settings.llm_model, settings, MAX_ANSWER_TOKENS),
                     instruction=EXPLAIN_INSTRUCTION, generate_content_config=LOW_TEMPERATURE)
-    judge = Agent(name="judge", model=_ollama(settings.judge_model, context, MAX_JUDGE_TOKENS, JudgeVerdict),
+    judge = Agent(name="judge", model=build_model(settings.judge_model, settings, MAX_JUDGE_TOKENS, JudgeVerdict),
                   instruction=JUDGE_INSTRUCTION, generate_content_config=LOW_TEMPERATURE)
 
     def retrieve(node_input, ctx):
@@ -64,7 +58,7 @@ def build_workflow(settings: Settings, retriever: LawRetriever) -> Workflow:
         return Event(output=ctx.state["user_text"])
 
     return Workflow(name="TaxHelper", edges=[
-        ("START", remember_input, analyse, retrieve, explain, check_answer_citations,
+        ("START", remember_input, analyse, retrieve, explain, check_answer,
          {"pass": judge, "fail": revise, "give_up": finish}),
         (judge, route_after_judge, {"pass": finish, "fail": revise, "give_up": finish}),
         (revise, explain),
@@ -78,18 +72,31 @@ def remember_input(node_input, ctx):
     return Event(output=ctx.state["user_text"])
 
 
-def check_answer_citations(node_input, ctx):
+def check_answer(node_input, ctx):
+    """Checks without an LLM: every citation and every number must come from the retrieved law texts."""
     answer = str(node_input).strip()
     ctx.state["answer"] = answer
-    check = check_citations(answer, [source["citation"] for source in ctx.state["sources"]])
-    ctx.state["citation_check"] = {"cited": check.cited, "unknown": check.unknown}
-    if check.passed:
+    citations = check_citations(answer, [source["citation"] for source in ctx.state["sources"]])
+    numbers = check_numbers(answer, ctx.state["sources"], ctx.state["user_text"])
+    ctx.state["citation_check"] = {"cited": citations.cited, "unknown": citations.unknown}
+    ctx.state["number_check"] = {"unsupported": numbers.unsupported}
+    problem = _check_feedback(citations, numbers)
+    if problem is None:
         return Event(route="pass", output=answer)
-    if not check.cited:
-        problem = "The answer has no citations. Add the source in square brackets after every statement about the law."
-    else:
-        problem = f"These citations are not in the given law texts: {check.unknown}. Only cite the listed law texts."
     return _fail_or_finish(ctx, problem)
+
+
+def _check_feedback(citations: CitationCheck, numbers: NumberCheck) -> str | None:
+    """What the model has to fix in the next round, or None if both checks passed."""
+    if not citations.cited:
+        return "The answer has no citations. Add the source in square brackets after every statement about the law."
+    if citations.unknown:
+        return f"These citations are not in the given law texts: {citations.unknown}. Only cite the listed law texts."
+    if not numbers.passed:
+        return (f"These numbers are not in the law text you cited: {numbers.unsupported}. Take every "
+                "deadline, amount and rate word for word from the cited law text. If no law text "
+                "names the number, say that the texts do not answer this point.")
+    return None
 
 
 def route_after_judge(node_input, ctx):
@@ -121,19 +128,6 @@ def _fail_or_finish(ctx, problem: str) -> Event:
         return Event(route="fail", output=problem)
     ctx.state["warning"] = problem
     return Event(route="give_up", output=ctx.state["answer"])
-
-
-def _ollama(model_name: str, context_tokens: int, max_tokens: int, json_schema=None) -> LiteLlm:
-    """With a schema, Ollama constrains the output to that JSON structure (its "format" option).
-
-    Ollama cuts prompts longer than its context window without an error, and its default (4096)
-    is too small for six law texts plus the instructions, so the window is set explicitly.
-    """
-    extra = {}
-    if json_schema is not None:
-        extra["response_format"] = {"type": "json_schema", "json_schema": {
-            "name": json_schema.__name__, "schema": json_schema.model_json_schema()}}
-    return LiteLlm(model=f"ollama_chat/{model_name}", max_tokens=max_tokens, num_ctx=context_tokens, **extra)
 
 
 def _format_sources(sources: list[dict]) -> str:

@@ -23,12 +23,13 @@ def check_citations(answer: str, source_citations: list[str]) -> CitationCheck:
     Comparing on paragraph level lets "[§ 9 EStG]" pass when the source is "§ 9 Abs. 1 EStG",
     but "[§ 10 EStG]" fails because the model never saw that paragraph.
     """
-    known = {_paragraph_key(citation) for citation in source_citations}
+    known = {paragraph_key(citation) for citation in source_citations}
     cited = [match.strip() for match in CITATION.findall(answer)]
-    unknown = [citation for citation in cited if _paragraph_key(citation) not in known]
+    unknown = [citation for citation in cited if paragraph_key(citation) not in known]
     return CitationCheck(cited=cited, unknown=unknown)
 
 
-def _paragraph_key(citation: str) -> tuple[str, str] | None:
+def paragraph_key(citation: str) -> tuple[str, str] | None:
+    """'§ 9 Abs. 1 EStG' -> ('9', 'estg'), so citations match law texts on paragraph level."""
     match = SECTION_AND_LAW.search(citation.strip())
     return (match.group(1), match.group(2).lower()) if match else None

@@ -1,0 +1,6 @@
+[client]
+# Hides Streamlit's deploy button and developer menu, which the users of this app don't need.
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

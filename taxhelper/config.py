@@ -18,6 +18,8 @@ class Settings:
     top_k: int
     context_tokens: int
     query_embedding_device: str | None
+    server_base_url: str | None
+    server_api_key: str | None
 
     @property
     def laws_dir(self) -> Path:
@@ -44,6 +46,8 @@ def load_settings() -> Settings:
         top_k=int(os.getenv("TOP_K", "6")),
         context_tokens=int(os.getenv("LLM_CONTEXT_TOKENS", "8192")),
         query_embedding_device=os.getenv("QUERY_EMBEDDING_DEVICE") or None,
+        server_base_url=os.getenv("SERVER_BASE_URL") or None,
+        server_api_key=os.getenv("SERVER_API_KEY") or None,
     )
 
 

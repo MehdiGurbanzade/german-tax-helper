@@ -1,0 +1,22 @@
+[
+  {"question": "Wie viel Kindergeld bekomme ich im Monat für mein Kind?", "language": "de", "expected": ["§ 66 EStG"], "must_contain": ["259"], "must_not_contain": []},
+  {"question": "I can't pay my tax bill all at once right now. Can I ask the tax office to let me pay later?", "language": "en", "expected": ["§ 222 AO"], "must_contain": ["Stundung|defer"], "must_not_contain": []},
+  {"question": "Ich schaffe es nicht, meine Steuererklärung rechtzeitig fertig zu machen. Kann ich mehr Zeit bekommen?", "language": "de", "expected": ["§ 109 AO"], "must_contain": ["verlänger|extend|extension"], "must_not_contain": []},
+  {"question": "I'm an employee and my only other income was 300 euros from a side job. Do I have to file a tax return?", "language": "en", "expected": ["§ 46 EStG"], "must_contain": ["\\b410\\b"], "must_not_contain": []},
+  {"question": "Does my dentist have to charge VAT on the treatment?", "language": "en", "expected": ["§ 4 UStG"], "must_contain": ["steuerfrei|exempt|Steuerbefreiung"], "must_not_contain": []},
+  {"question": "Was muss alles auf einer Rechnung stehen, die ich als Unternehmer schreibe?", "language": "de", "expected": ["§ 14 UStG"], "must_contain": ["Steuernummer|Identifikationsnummer"], "must_not_contain": []},
+  {"question": "By when do I have to send my monthly VAT pre-return to the tax office?", "language": "en", "expected": ["§ 18 UStG"], "must_contain": ["\\b10(th)?\\b|tenth|zehnten"], "must_not_contain": []},
+  {"question": "Wie viel von meinen Zinserträgen ist steuerfrei?", "language": "de", "expected": ["§ 20 EStG"], "must_contain": ["1[ .,]?000"], "must_not_contain": []},
+  {"question": "Can I deduct what I pay for my child's daycare?", "language": "en", "expected": ["§ 10 EStG"], "must_contain": ["80 ?(%|percent|Prozent)", "4[ .,]?800"], "must_not_contain": []},
+  {"question": "Ich unterstütze meine arbeitslose Mutter jeden Monat mit Geld. Kann ich das absetzen?", "language": "de", "expected": ["§ 33a EStG"], "must_contain": ["Grundfreibetrag|12[ .,]?348"], "must_not_contain": []},
+  {"question": "I had very high medical costs this year. Can I deduct them?", "language": "en", "expected": ["§ 33 EStG"], "must_contain": ["zumutbare Belastung|reasonable burden|zumutbar"], "must_not_contain": []},
+  {"question": "Darf ich mir die Unterlagen ansehen, die die Behörde über meinen Fall gesammelt hat?", "language": "de", "expected": ["§ 29 VwVfG"], "must_contain": ["Akteneinsicht|Einsicht|inspect"], "must_not_contain": []},
+  {"question": "I never filed my tax return and now the tax office simply made up numbers for my income. Is that allowed?", "language": "en", "expected": ["§ 162 AO"], "must_contain": ["schätz|estimat"], "must_not_contain": []},
+  {"question": "Das Finanzamt hat sich in meinem Bescheid offensichtlich verrechnet. Kann das korrigiert werden?", "language": "de", "expected": ["§ 129 AO"], "must_contain": ["offenbare Unrichtigkeit|Rechenfehler|jederzeit"], "must_not_contain": []},
+  {"question": "How long do I have to keep my invoices and account books as a business owner?", "language": "en", "expected": ["§ 147 AO"], "must_contain": ["zehn|\\b10\\b|ten", "acht|\\b8\\b|eight"], "must_not_contain": []},
+  {"question": "Wir haben geheiratet. Können wir jetzt gemeinsam eine Steuererklärung machen?", "language": "de", "expected": ["§ 26 EStG"], "must_contain": ["Zusammenveranlagung|joint"], "must_not_contain": []},
+  {"question": "How does the tax office calculate the tax for a married couple filing together?", "language": "en", "expected": ["§ 32a EStG"], "must_contain": ["Splitting|Zweifache|twice|double|half|Hälfte"], "must_not_contain": []},
+  {"question": "Die Behörde hat mir einen Bescheid geschickt, der rechtswidrig war. Kann sie ihn zurücknehmen?", "language": "de", "expected": ["§ 48 VwVfG"], "must_contain": ["Rücknahme|zurücknehmen|zurückgenommen|withdraw|revoke"], "must_not_contain": []},
+  {"question": "How do I file an objection against my tax assessment? Does it have to be in writing?", "language": "en", "expected": ["§ 357 AO"], "must_contain": ["schriftlich|elektronisch|in writing|electronic"], "must_not_contain": []},
+  {"question": "Das Finanzamt hat mir die Zahlung gestundet und verlangt jetzt Zinsen. Wie hoch sind die?", "language": "de", "expected": ["§ 238 AO"], "must_contain": ["0[.,]5|einhalb|half a percent|halbe"], "must_not_contain": []}
+]

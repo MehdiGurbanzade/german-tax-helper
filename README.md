@@ -19,11 +19,10 @@ Works on Windows, macOS (also Apple Silicon like the M1) and Linux. On a Mac, us
 ### 2. Get the models
 
 ```bash
-ollama pull gemma3
-ollama pull qwen3:4b
+ollama pull qwen3:4b-instruct
 ```
 
-`gemma3` is about 3.3 GB and `qwen3:4b` about 2.5 GB. Ollama runs in the background after installing it. You can check it with `ollama list`.
+`qwen3:4b-instruct` is about 2.5 GB. In our evaluation it found and cited the right paragraphs more often than `gemma3` and answered about 2.5 times faster. Ollama runs in the background after installing it. You can check it with `ollama list`.
 
 ### 3. Create the Python environment
 
@@ -79,42 +78,56 @@ python -m eval.evaluate_pipeline --limit 3   # full pipeline with the LLM, about
 
 The pipeline evaluation saves its results to `eval/results/<model>.json`. To compare models, change `LLM_MODEL` and `JUDGE_MODEL` in `.env` and run it again.
 
-### Faster experiments with a Colab GPU
+### Big models on the course server
 
-For development only (the final app always uses a local Ollama):
+The course provides `qwen3-8-27b` on an OpenAI-compatible server at FH Kiel (no VPN needed). Put the group's key into `.env` as `SERVER_BASE_URL` and `SERVER_API_KEY`, and write a model on that server as `server/<name>`. The app runs fine without it. We use it as the judge in the evaluation, because a 4B model judging its own answers approves almost everything:
 
-* [colab/ollama_server.ipynb](colab/ollama_server.ipynb) runs Ollama on a Colab GPU behind a temporary tunnel. Put the printed URL into `.env` as `OLLAMA_BASE_URL`, then run the evaluation locally as usual. The LLM runs on Colab, the search runs on your machine.
-* [colab/run_eval.ipynb](colab/run_eval.ipynb) runs the whole evaluation on Colab and downloads the results.
+```bash
+JUDGE_MODEL=server/qwen3-8-27b python -m eval.evaluate_pipeline --tag judge27b
+```
+
+`python check_setup.py` also checks that the server is reachable and offers the model. It only lists the models and sends no test request, because a request to a model that is not loaded blocks a shared GPU for minutes.
+
 
 ## Running the app
-
-The Streamlit UI is the next step (see the timeline in the roadmap):
 
 ```bash
 streamlit run app.py
 ```
 
-## Planned folder structure
+It opens in the browser at http://localhost:8501. Paste a letter, upload a PDF or pick an example, choose the answer language and press *Explain*. Below the answer the app shows which checks passed and the law texts it used, cited ones first. The first start loads the embedding model and takes a minute.
+
+To try the PDF upload, use [demo/finanzamt_verspaetungszuschlag.pdf](demo/finanzamt_verspaetungszuschlag.pdf), a made-up notice about a late filing surcharge.
+
+Only one program can open the search index at a time (Qdrant runs inside the process), so stop the app before running an evaluation.
+
+## Folder structure
 
 ```
 project/
   app.py                  Streamlit UI
+  check_setup.py          checks Python, packages, Ollama and the models
   taxhelper/
     config.py             reads .env
-    laws.py               download and parse the law XML into paragraphs
+    laws.py               downloads the law XML and splits it into citable chunks
     build_index.py        embeddings + Qdrant index
+    embeddings.py         the embedding model
     retrieval.py          hybrid search (embeddings + BM25)
-    pipeline.py           ADK workflow: analyse, retrieve, explain, check
-    citations.py          finds and checks [§ ...] citations
+    pipeline.py           ADK workflow: analyse, retrieve, explain, check, judge
+    service.py            runs the workflow for one question, used by the app and the evaluation
+    models.py             model names from .env -> local Ollama or the course server
+    schemas.py            pydantic structures the LLM steps return
     prompts.py            all prompts in one place
+    citations.py          finds and checks [§ ...] citations
+    numbers.py            checks that numbers in the answer are in the cited law text
+    documents.py          text of an uploaded PDF
   eval/
-    questions.json        test questions with expected paragraphs
-    evaluate.py           retrieval and citation scores
-  finetuning/
-    make_dataset.py       synthetic questions and teacher answers
-    train_qlora.ipynb     QLoRA training, runs on Google Colab
-    Modelfile             loads the trained GGUF into Ollama
-  data/                   downloaded laws and index (not in git)
+    questions.json        test questions with expected paragraphs and key facts
+    holdout_questions.json  only run at the very end
+    evaluate_retrieval.py search scores
+    evaluate_pipeline.py  full pipeline scores
+  demo/                   made-up letter for trying the PDF upload
+  data/                   downloaded laws and the search index (not in git)
 ```
 
 ## Law texts
