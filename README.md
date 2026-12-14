@@ -101,6 +101,22 @@ To try the PDF upload, use [demo/finanzamt_verspaetungszuschlag.pdf](demo/finanz
 
 Only one program can open the search index at a time (Qdrant runs inside the process), so stop the app before running an evaluation.
 
+### Faster answers on a small GPU
+
+On a GPU with 4 GB the model and its context don't fit completely, so part of the model runs on the CPU. Two Ollama settings keep the attention cache in 8 bit, which leaves room for more of the model on the GPU. In our evaluation the average time per question went from 57 s to 48 s with the same results. Set them once and restart Ollama:
+
+```powershell
+# Windows (PowerShell), then quit Ollama in the tray and start it again
+[Environment]::SetEnvironmentVariable("OLLAMA_KV_CACHE_TYPE", "q8_0", "User")
+[Environment]::SetEnvironmentVariable("OLLAMA_FLASH_ATTENTION", "1", "User")
+```
+
+```bash
+# macOS, then quit Ollama in the menu bar and start it again
+launchctl setenv OLLAMA_KV_CACHE_TYPE q8_0
+launchctl setenv OLLAMA_FLASH_ATTENTION 1
+```
+
 ## Folder structure
 
 ```
