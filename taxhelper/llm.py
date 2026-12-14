@@ -17,13 +17,15 @@ OLLAMA_TIMEOUT_SECONDS = 300
 SERVER_TIMEOUT_SECONDS = 30
 
 
-def chat(settings: Settings, system: str, user: str, max_tokens: int, json_schema: dict | None = None) -> str:
+def chat(settings: Settings, system: str, user: str, max_tokens: int, json_schema: dict | None = None,
+         use_server: bool = True) -> str:
     """One system and one user message in, the reply text out.
 
     With json_schema, the reply is JSON of exactly that shape (structured output).
+    use_server=False sends the request to the local model even when a server is set.
     """
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-    if settings.uses_server:
+    if use_server and settings.uses_server:
         try:
             return _server_chat(settings, messages, max_tokens, json_schema)
         except requests.RequestException:
@@ -56,8 +58,8 @@ def _ollama_chat(settings: Settings, messages: list[dict], max_tokens: int, json
         "model": settings.llm_model,
         "messages": messages,
         "stream": False,
-        # Same reason as on the server: thinking models like qwen3.5 would spend the token budget
-        # on thinking and return an empty answer. Models without thinking ignore this.
+        # Same reason as on the server: a thinking model (e.g. qwen3.5) would spend the token
+        # budget on thinking and return an empty answer. Models without thinking ignore this.
         "think": False,
         # Ollama cuts longer prompts without an error, and its default context is too small
         # for six law texts plus the instructions, so we set it explicitly.

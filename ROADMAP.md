@@ -96,7 +96,7 @@ Until 14.01.: code quality, docs, tests. No new features that we didn't present.
 
 Everything is configured in `.env`, nothing hardcoded.
 
-* LLM: the 27B model on the course server, with `qwen3.5:4b` in Ollama when the server can't answer. Before that we used `qwen3:4b-instruct`. Against `gemma3` on the 21 test questions it found the expected paragraph in 67 % instead of 52 % of the cases, and took 39 s per answer instead of 99 s on Mehdi's laptop (4 GB GPU). On Richard's MacBook M1 (8 GB) 4B models are the limit.
+* LLM: the 27B model on the course server writes the answers; `qwen3:4b-instruct` in Ollama judges them and writes when the server can't answer. Against `gemma3` on the 21 test questions it found the expected paragraph in 67 % instead of 52 % of the cases, and took 39 s per answer instead of 99 s on Mehdi's laptop (4 GB GPU). On Richard's MacBook M1 (8 GB) 4B models are the limit.
 * Judge: the same local model, so one model in `.env` is enough.
 * Embeddings: `BAAI/bge-m3`, multilingual, because the laws are German but questions can be English.
 

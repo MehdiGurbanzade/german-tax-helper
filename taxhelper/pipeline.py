@@ -82,8 +82,10 @@ class TaxHelper:
 
     def _judge(self, answer: str, sources_text: str) -> JudgeVerdict | None:
         """None if the reply is not valid JSON, for example because the token limit cut it off."""
+        # Always local: the course server allows about one request per minute, and that one is
+        # worth more for writing the answer than for checking it.
         reply = chat(self.settings, JUDGE_INSTRUCTION.format(sources=sources_text), answer,
-                     MAX_JUDGE_TOKENS, json_schema=JudgeVerdict.model_json_schema())
+                     MAX_JUDGE_TOKENS, json_schema=JudgeVerdict.model_json_schema(), use_server=False)
         try:
             return JudgeVerdict.model_validate_json(reply)
         except ValidationError:

@@ -19,10 +19,10 @@ Works on Windows, macOS (also Apple Silicon like the M1) and Linux. On a Mac, us
 ### 2. Get the models
 
 ```bash
-ollama pull qwen3.5:4b
+ollama pull qwen3:4b-instruct
 ```
 
-`qwen3.5:4b` is about 3.3 GB. It answers when the course server can't. We first used `qwen3:4b-instruct`, which beat `gemma3` in our evaluation; `qwen3.5:4b` is a little slower on a 4 GB GPU, but in our tests it said honestly when the laws don't cover a question instead of citing an unrelated paragraph. Ollama runs in the background after installing it. You can check it with `ollama list`.
+`qwen3:4b-instruct` is about 2.5 GB. It checks every answer (the judge) and writes the answer when the course server can't. In our evaluation it found and cited the right paragraphs more often than `gemma3` and answered about 2.5 times faster. We also tried the newer `qwen3.5:4b`: it was more careful on trick questions, but not better on our 21 test questions and slower on a 4 GB GPU. Ollama runs in the background after installing it. You can check it with `ollama list`.
 
 ### 3. Create the Python environment
 
@@ -51,7 +51,7 @@ pip install -r requirements.txt
 
 Copy `.env.example` to `.env`. The defaults work if Ollama runs on the same machine. If your computer is slow, change `LLM_MODEL` to a smaller model here. Model names are never written in the code.
 
-Optional: write your group's key for the course server into `SERVER_API_KEY`. Then the 27B model on the server answers first (about 5 s instead of 20–30 s, and better answers). The server allows 1 000 tokens per minute per group, and one question with its six law texts needs about 3 000, so it answers about one question per minute. Whenever it can't answer (rate limit, no internet), the local model answers instead, so the app always works. Keep the key in `.env` only; it is in `.gitignore`.
+Optional: write your group's key for the course server into `SERVER_API_KEY`. Then the 27B model on the server writes the answers (about 5 s instead of 20–30 s, and better answers). The server allows 1 000 tokens per minute per group, prompt included, and one answer with its six law texts needs about 3 000. The server still accepts that one request, but then blocks for about a minute. So the server writes about one answer per minute, the judge always runs on the local model, and whenever the server can't answer (rate limit, no internet) the local model writes the answer, so the app always works. Keep the key in `.env` only; it is in `.gitignore`.
 
 ### 5. Check the setup
 
