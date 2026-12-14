@@ -9,7 +9,7 @@ from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 
 from taxhelper.config import load_settings
-from taxhelper.embeddings import get_embedder
+from taxhelper.embeddings import embed_chunks, get_model
 from taxhelper.laws import download_law, parse_law, save_chunks
 
 COLLECTION = "law_chunks"
@@ -24,14 +24,13 @@ def main() -> None:
         chunks.extend(law_chunks)
     save_chunks(chunks, settings.chunks_file)
 
-    embedder = get_embedder(settings.embedding_model)
-    vectors = embedder.embed_chunks(chunks)
+    vectors = embed_chunks(get_model(settings.embedding_model), chunks)
 
     # Start from an empty folder: an interrupted earlier build or a model with another
     # vector size leaves files behind that Qdrant cannot load.
     shutil.rmtree(settings.qdrant_dir, ignore_errors=True)
     client = QdrantClient(path=str(settings.qdrant_dir))
-    client.create_collection(COLLECTION, vectors_config=VectorParams(size=embedder.dimension, distance=Distance.COSINE))
+    client.create_collection(COLLECTION, vectors_config=VectorParams(size=len(vectors[0]), distance=Distance.COSINE))
     # The point id is the line number in chunks.jsonl, so retrieval can map hits back to chunks.
     client.upload_points(COLLECTION, [PointStruct(id=index, vector=vector) for index, vector in enumerate(vectors)])
     client.close()

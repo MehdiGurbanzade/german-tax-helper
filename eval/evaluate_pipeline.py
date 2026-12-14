@@ -1,8 +1,7 @@
-"""Runs the full pipeline on the test questions and scores retrieval, citations, key facts and the judge.
+"""Runs the whole pipeline on the test questions and scores search, citations, key facts and the judge.
 
-The citation check and the judge only test whether cited labels exist and whether the model
-believes itself, which let wrong deadlines through. facts_correct compares the answer with
-facts taken from the law text (must_contain / must_not_contain in questions.json).
+The citation check and the judge can both pass a wrong deadline, so facts_correct compares
+the answer with facts taken from the law text (must_contain / must_not_contain in questions.json).
 
 Run:  python -m eval.evaluate_pipeline [--limit N] [--questions eval/holdout_questions.json] [--tag NAME]
 Results are saved to eval/results/<LLM_MODEL>[_<questions file>][_<tag>].json so runs can be compared.
@@ -10,14 +9,12 @@ holdout_questions.json is only run at the end: changing prompts because of it wo
 """
 
 import argparse
-import asyncio
 import json
 import re
-from dataclasses import asdict
 from pathlib import Path
 
 from taxhelper.config import load_settings
-from taxhelper.service import Explanation, TaxHelper
+from taxhelper.pipeline import Answer, TaxHelper
 
 EVAL_DIR = Path(__file__).parent
 QUESTIONS_FILE = EVAL_DIR / "questions.json"
@@ -38,22 +35,22 @@ def facts_correct(item: dict, answer: str) -> bool:
             and not any(found(pattern) for pattern in item.get("must_not_contain", [])))
 
 
-def score(item: dict, explanation: Explanation) -> dict:
+def score(item: dict, answer: Answer) -> dict:
     expected = set(item["expected"])
-    retrieved = {paragraph_of(source["citation"]) for source in explanation.sources}
-    cited = {paragraph_of(citation) for citation in explanation.citation_check.get("cited", [])
-             if len(citation.split()) >= 3}
+    retrieved = {f"{chunk.section} {chunk.law}" for chunk in answer.sources}
+    cited = {paragraph_of(citation) for citation in answer.citations.cited if len(citation.split()) >= 3}
     return {
         "question": item["question"],
         "expected": item["expected"],
         "retrieved_expected": bool(expected & retrieved),
         "cited_expected": bool(expected & cited),
-        "facts_correct": facts_correct(item, explanation.answer),
-        "citations_ok": not explanation.citation_check.get("unknown") and bool(explanation.citation_check.get("cited")),
-        "judge_supported": (explanation.judge or {}).get("supported"),
-        "rounds": explanation.rounds,
-        "seconds": round(explanation.seconds, 1),
-        "explanation": asdict(explanation),
+        "facts_correct": facts_correct(item, answer.text),
+        "citations_ok": answer.citations.passed,
+        "judge_supported": answer.judge.supported if answer.judge else None,
+        "rounds": answer.rounds,
+        "seconds": round(answer.seconds, 1),
+        "answer": answer.text,
+        "sources": [chunk.citation for chunk in answer.sources],
     }
 
 
@@ -71,19 +68,18 @@ def summarise(rows: list[dict]) -> dict:
     }
 
 
-async def main(limit: int | None, questions_file: Path, tag: str | None) -> None:
+def main(limit: int | None, questions_file: Path, tag: str | None) -> None:
     settings = load_settings()
     questions = json.loads(questions_file.read_text(encoding="utf-8"))[:limit]
     helper = TaxHelper(settings)
     rows = []
     for number, item in enumerate(questions, start=1):
-        explanation = await helper.explain(item["question"], item["language"])
-        row = score(item, explanation)
+        row = score(item, helper.ask(item["question"], item["language"]))
         rows.append(row)
         print(f"{number:2d}/{len(questions)} retrieved={row['retrieved_expected']!s:5} cited={row['cited_expected']!s:5} "
-              f"facts={row['facts_correct']!s:5} "
-              f"citations_ok={row['citations_ok']!s:5} judge={row['judge_supported']!s:5} "
-              f"rounds={row['rounds']} {row['seconds']:5.1f}s  {item['expected']}", flush=True)
+              f"facts={row['facts_correct']!s:5} citations_ok={row['citations_ok']!s:5} "
+              f"judge={row['judge_supported']!s:5} rounds={row['rounds']} {row['seconds']:5.1f}s  {item['expected']}",
+              flush=True)
     helper.close()
 
     summary = summarise(rows)
@@ -94,8 +90,7 @@ async def main(limit: int | None, questions_file: Path, tag: str | None) -> None
     if tag:
         name += f"_{tag}"
     out_file = RESULTS_DIR / f"{name}.json"
-    out_file.write_text(json.dumps({"model": settings.llm_model, "judge_model": settings.judge_model,
-                                    "summary": summary, "rows": rows},
+    out_file.write_text(json.dumps({"model": settings.llm_model, "summary": summary, "rows": rows},
                                    ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(summary, indent=1))
     print(f"saved to {out_file}")
@@ -107,4 +102,4 @@ if __name__ == "__main__":
     parser.add_argument("--questions", type=Path, default=QUESTIONS_FILE, help="question file to run")
     parser.add_argument("--tag", default=None, help="added to the result file name")
     args = parser.parse_args()
-    asyncio.run(main(args.limit, args.questions, args.tag))
+    main(args.limit, args.questions, args.tag)

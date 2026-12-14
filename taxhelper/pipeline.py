@@ -1,152 +1,105 @@
-"""The ADK workflow (Session 6): analyse -> retrieve -> explain -> hard checks -> judge, with a revision loop.
+"""The pipeline for one question:
 
-    START -> remember_input -> analyse -> retrieve -> explain -> check_answer -> judge -> route_after_judge -> finish
+    search (6 law texts) -> write (LLM) -> check citations (Python) -> judge (LLM) -> answer
+                              ^-------- a check fails: write again with the feedback --------|
 
-check_answer (citations and numbers, in Python) and route_after_judge (the LLM judge) both send a
-failed answer to revise, which runs explain again with the feedback. After MAX_ROUNDS a failed check
-goes to finish ("give_up") and the answer is shown with a warning.
+After MAX_ROUNDS the last answer is shown with a warning instead of looping forever.
 """
 
-import json
-import re
+import time
+from dataclasses import dataclass
 
-from google.adk import Agent, Workflow
-from google.adk.events.event import Event
-from google.genai import types
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from taxhelper.citations import CitationCheck, check_citations
 from taxhelper.config import Settings
-from taxhelper.models import build_model
-from taxhelper.numbers import NumberCheck, check_numbers
-from taxhelper.prompts import ANALYSE_INSTRUCTION, EXPLAIN_INSTRUCTION, JUDGE_INSTRUCTION, REVISION_NOTE
+from taxhelper.laws import LawChunk
+from taxhelper.llm import chat
+from taxhelper.prompts import ANSWER_INSTRUCTION, JUDGE_INSTRUCTION, REVISION_NOTE
 from taxhelper.retrieval import LawRetriever
-from taxhelper.schemas import JudgeVerdict, LetterAnalysis
 
 MAX_ROUNDS = 2
-# Letters can be long; the embedding model and BM25 work better on the start of the text
-# plus the LLM's search queries than on several pages at once.
-MAX_QUERY_CHARS = 1000
-# Small models sometimes keep writing and never close the JSON (we saw 9 500 characters that
-# ended in Chinese). A token limit stops that, and the JSON is parsed by us, not by ADK, so a
-# broken answer falls back to defaults instead of crashing the whole workflow.
-MAX_ANALYSIS_TOKENS = 600
+# Small models sometimes keep writing and never stop; the limits cut that off.
+# Eight sentences with citations need about 400 tokens; 600 leaves room so no answer is cut short.
+MAX_ANSWER_TOKENS = 600
 MAX_JUDGE_TOKENS = 300
-MAX_ANSWER_TOKENS = 900
+LANGUAGES = {"de": "German", "en": "English"}
 
 
-LOW_TEMPERATURE = types.GenerateContentConfig(temperature=0.2)
+class JudgeVerdict(BaseModel):
+    """The JSON the judge must return (structured output with pydantic)."""
+    supported: bool = Field(description="True if every statement in the answer is backed by the given law texts")
+    problems: str = Field(description="At most two short sentences naming the statements that are not backed; empty if none")
 
 
-def build_workflow(settings: Settings, retriever: LawRetriever) -> Workflow:
-    analyse = Agent(name="analyse", model=build_model(settings.llm_model, settings, MAX_ANALYSIS_TOKENS, LetterAnalysis),
-                    instruction=ANALYSE_INSTRUCTION, generate_content_config=LOW_TEMPERATURE)
-    explain = Agent(name="explain", model=build_model(settings.llm_model, settings, MAX_ANSWER_TOKENS),
-                    instruction=EXPLAIN_INSTRUCTION, generate_content_config=LOW_TEMPERATURE)
-    judge = Agent(name="judge", model=build_model(settings.judge_model, settings, MAX_JUDGE_TOKENS, JudgeVerdict),
-                  instruction=JUDGE_INSTRUCTION, generate_content_config=LOW_TEMPERATURE)
-
-    def retrieve(node_input, ctx):
-        analysis = _parse(LetterAnalysis, node_input)
-        ctx.state["analysis"] = analysis
-        ctx.state["analysis_summary"] = analysis.get("summary", "")
-        hits = retriever.search(ctx.state["user_text"][:MAX_QUERY_CHARS], settings.top_k,
-                                extra_queries=analysis.get("search_queries", []))
-        ctx.state["sources"] = [{"citation": hit.chunk.citation, "title": hit.chunk.title, "text": hit.chunk.text}
-                                for hit in hits]
-        ctx.state["sources_text"] = _format_sources(ctx.state["sources"])
-        return Event(output=ctx.state["user_text"])
-
-    return Workflow(name="TaxHelper", edges=[
-        ("START", remember_input, analyse, retrieve, explain, check_answer,
-         {"pass": judge, "fail": revise, "give_up": finish}),
-        (judge, route_after_judge, {"pass": finish, "fail": revise, "give_up": finish}),
-        (revise, explain),
-    ])
+@dataclass
+class Answer:
+    text: str
+    sources: list[LawChunk]
+    citations: CitationCheck
+    judge: JudgeVerdict | None
+    rounds: int
+    warning: str | None
+    seconds: float
 
 
-def remember_input(node_input, ctx):
-    ctx.state["user_text"] = _text_of(node_input)
-    ctx.state["round"] = 1
-    ctx.state["revision_note"] = ""
-    return Event(output=ctx.state["user_text"])
+class TaxHelper:
+    def __init__(self, settings: Settings):
+        self.settings = settings
+        self.retriever = LawRetriever(settings)
+        # Taken from the index, so the prompt stays right when LAWS in .env changes.
+        self.known_laws = ", ".join(sorted({chunk.law for chunk in self.retriever.chunks}))
+
+    def ask(self, question: str, language_code: str) -> Answer:
+        started = time.time()
+        sources = self.retriever.search(question, self.settings.top_k)
+        sources_text = format_sources(sources)
+        feedback = None
+        for round_number in range(1, MAX_ROUNDS + 1):
+            text = self._write(question, sources_text, LANGUAGES[language_code], feedback)
+            citations = check_citations(text, [chunk.citation for chunk in sources])
+            # The judge only runs when the citations are fine: it costs another LLM call.
+            judge = self._judge(text, sources_text) if citations.passed else None
+            feedback = _feedback(citations, judge)
+            if feedback is None:
+                break
+        return Answer(text=text, sources=sources, citations=citations, judge=judge, rounds=round_number,
+                      warning=feedback, seconds=time.time() - started)
+
+    def close(self) -> None:
+        self.retriever.close()
+
+    def _write(self, question: str, sources_text: str, language: str, feedback: str | None) -> str:
+        instruction = ANSWER_INSTRUCTION.format(language=language, sources=sources_text,
+                                                known_laws=self.known_laws)
+        if feedback:
+            instruction += REVISION_NOTE.format(feedback=feedback)
+        return chat(self.settings, instruction, question, MAX_ANSWER_TOKENS).strip()
+
+    def _judge(self, answer: str, sources_text: str) -> JudgeVerdict | None:
+        """None if the reply is not valid JSON, for example because the token limit cut it off."""
+        reply = chat(self.settings, JUDGE_INSTRUCTION.format(sources=sources_text), answer,
+                     MAX_JUDGE_TOKENS, json_schema=JudgeVerdict.model_json_schema())
+        try:
+            return JudgeVerdict.model_validate_json(reply)
+        except ValidationError:
+            return None
 
 
-def check_answer(node_input, ctx):
-    """Checks without an LLM: every citation and every number must come from the retrieved law texts."""
-    answer = str(node_input).strip()
-    ctx.state["answer"] = answer
-    citations = check_citations(answer, [source["citation"] for source in ctx.state["sources"]])
-    numbers = check_numbers(answer, ctx.state["sources"], ctx.state["user_text"])
-    ctx.state["citation_check"] = {"cited": citations.cited, "unknown": citations.unknown}
-    ctx.state["number_check"] = {"unsupported": numbers.unsupported}
-    problem = _check_feedback(citations, numbers)
-    if problem is None:
-        return Event(route="pass", output=answer)
-    return _fail_or_finish(ctx, problem)
+def format_sources(sources: list[LawChunk]) -> str:
+    """Each law text gets its label in brackets, the same label the answer has to cite."""
+    return "\n\n".join(f"[{chunk.citation}] {chunk.title}\n{chunk.text}" for chunk in sources)
 
 
-def _check_feedback(citations: CitationCheck, numbers: NumberCheck) -> str | None:
-    """What the model has to fix in the next round, or None if both checks passed."""
+def _feedback(citations: CitationCheck, judge: JudgeVerdict | None) -> str | None:
+    """What the model has to fix in the next round, or None if the answer passed.
+
+    An unreadable verdict (None) is no reason to rewrite an answer whose citations are fine.
+    """
     if not citations.cited:
         return "The answer has no citations. Add the source in square brackets after every statement about the law."
     if citations.unknown:
         return f"These citations are not in the given law texts: {citations.unknown}. Only cite the listed law texts."
-    if not numbers.passed:
-        return (f"These numbers are not in the law text you cited: {numbers.unsupported}. Take every "
-                "deadline, amount and rate word for word from the cited law text. If no law text "
-                "names the number, say that the texts do not answer this point.")
+    if judge is not None and not judge.supported:
+        return judge.problems or "Some statements are not backed by the law texts."
     return None
-
-
-def route_after_judge(node_input, ctx):
-    verdict = _parse(JudgeVerdict, node_input)
-    if not verdict:
-        # An unreadable verdict is no reason to rewrite a citation-checked answer.
-        ctx.state["judge"] = {"supported": None, "problems": "judge answer could not be read"}
-        return Event(route="pass", output=ctx.state["answer"])
-    ctx.state["judge"] = verdict
-    if verdict["supported"]:
-        return Event(route="pass", output=ctx.state["answer"])
-    return _fail_or_finish(ctx, verdict.get("problems") or "Some statements are not backed by the law texts.")
-
-
-def revise(node_input, ctx):
-    ctx.state["round"] += 1
-    ctx.state["revision_note"] = REVISION_NOTE.format(feedback=ctx.state["feedback"])
-    return Event(output=ctx.state["user_text"])
-
-
-def finish(node_input, ctx):
-    return Event(output=ctx.state["answer"])
-
-
-def _fail_or_finish(ctx, problem: str) -> Event:
-    """After MAX_ROUNDS we stop and show the last answer with a warning instead of looping forever."""
-    ctx.state["feedback"] = problem
-    if ctx.state["round"] < MAX_ROUNDS:
-        return Event(route="fail", output=problem)
-    ctx.state["warning"] = problem
-    return Event(route="give_up", output=ctx.state["answer"])
-
-
-def _format_sources(sources: list[dict]) -> str:
-    return "\n\n".join(f"[{source['citation']}] {source['title']}\n{source['text']}" for source in sources)
-
-
-def _text_of(node_input) -> str:
-    """START passes a Content object, later nodes pass strings."""
-    if hasattr(node_input, "parts"):
-        return "".join(part.text or "" for part in node_input.parts)
-    return str(node_input)
-
-
-def _parse(schema, node_input) -> dict:
-    """Validates the LLM's JSON with the pydantic schema; returns {} if it is broken."""
-    match = re.search(r"\{.*\}", _text_of(node_input), re.DOTALL)
-    if not match:
-        return {}
-    try:
-        return schema.model_validate(json.loads(match.group(0))).model_dump()
-    except (json.JSONDecodeError, ValidationError):
-        return {}

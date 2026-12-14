@@ -11,15 +11,12 @@ from dotenv import load_dotenv
 class Settings:
     ollama_base_url: str
     llm_model: str
-    judge_model: str
     embedding_model: str
     law_ids: tuple[str, ...]
     data_dir: Path
     top_k: int
     context_tokens: int
     query_embedding_device: str | None
-    server_base_url: str | None
-    server_api_key: str | None
 
     @property
     def laws_dir(self) -> Path:
@@ -39,15 +36,12 @@ def load_settings() -> Settings:
     return Settings(
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
         llm_model=_required("LLM_MODEL"),
-        judge_model=os.getenv("JUDGE_MODEL") or _required("LLM_MODEL"),
         embedding_model=_required("EMBEDDING_MODEL"),
         law_ids=tuple(law.strip() for law in _required("LAWS").split(",") if law.strip()),
         data_dir=Path(os.getenv("DATA_DIR", "data")),
         top_k=int(os.getenv("TOP_K", "6")),
         context_tokens=int(os.getenv("LLM_CONTEXT_TOKENS", "8192")),
         query_embedding_device=os.getenv("QUERY_EMBEDDING_DEVICE") or None,
-        server_base_url=os.getenv("SERVER_BASE_URL") or None,
-        server_api_key=os.getenv("SERVER_API_KEY") or None,
     )
 
 

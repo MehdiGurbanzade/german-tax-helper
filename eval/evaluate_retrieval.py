@@ -28,7 +28,7 @@ def main() -> None:
     for item in questions:
         found = retriever.search(item["question"], settings.top_k)
         # Compare on paragraph level: "§ 9 Abs. 1 EStG" counts as "§ 9 EStG".
-        sections = [f"{hit.chunk.section} {hit.chunk.law}" for hit in found]
+        sections = [f"{chunk.section} {chunk.law}" for chunk in found]
         rank = first_relevant_rank(sections, set(item["expected"]))
         hits += rank is not None
         reciprocal_ranks.append(1 / rank if rank else 0.0)

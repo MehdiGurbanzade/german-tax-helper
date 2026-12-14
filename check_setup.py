@@ -5,22 +5,15 @@ import os
 import sys
 
 REQUIRED_PACKAGES = {
-    "google.adk": "google-adk",
-    "litellm": "litellm",
-    "openai": "openai",
     "pydantic": "pydantic",
     "dotenv": "python-dotenv",
     "requests": "requests",
     "sentence_transformers": "sentence-transformers",
     "qdrant_client": "qdrant-client",
     "rank_bm25": "rank-bm25",
-    "pypdf": "pypdf",
     "streamlit": "streamlit",
 }
 MIN_PYTHON = (3, 11)
-# Same prefix as in taxhelper/models.py; this script only uses the standard library and requests
-# so that it still runs when packages are missing.
-SERVER_PREFIX = "server/"
 
 
 def report(ok, message):
@@ -70,28 +63,6 @@ def check_ollama(base_url, wanted_models):
     return all_pulled
 
 
-def check_server(base_url, api_key, wanted_models):
-    """Only lists the models: a test request could load a cold model and block a shared GPU."""
-    import requests
-
-    if not base_url or not api_key:
-        return report(False, "SERVER_BASE_URL and SERVER_API_KEY must be set for " + ", ".join(wanted_models))
-    try:
-        response = requests.get(f"{base_url}/models", headers={"Authorization": f"Bearer {api_key}"}, timeout=10)
-    except requests.RequestException:
-        return report(False, f"server not reachable at {base_url}")
-    if response.status_code != 200:
-        return report(False, f"server at {base_url} answered {response.status_code} (check SERVER_API_KEY)")
-    report(True, f"server reachable at {base_url}")
-    offered = {model["id"] for model in response.json().get("data", [])}
-    all_offered = True
-    for model in wanted_models:
-        name = model.removeprefix(SERVER_PREFIX)
-        all_offered &= report(name in offered, f"model {model} offered by the server" if name in offered
-                              else f"model {model} not offered (available: {', '.join(sorted(offered))})")
-    return all_offered
-
-
 def main():
     checks_passed = [check_python(), check_packages(), check_env_file()]
     try:
@@ -99,17 +70,12 @@ def main():
         load_dotenv()
     except ImportError:
         pass
-    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
     llm_model = os.getenv("LLM_MODEL")
     if not llm_model:
         report(False, "LLM_MODEL is not set in .env (copy .env.example to .env)")
         print("\nSome checks failed, see above.")
         return
-    models = {llm_model, os.getenv("JUDGE_MODEL") or llm_model}
-    server_models = sorted(model for model in models if model.startswith(SERVER_PREFIX))
-    checks_passed.append(check_ollama(base_url, sorted(models - set(server_models))))
-    if server_models:
-        checks_passed.append(check_server(os.getenv("SERVER_BASE_URL"), os.getenv("SERVER_API_KEY"), server_models))
+    checks_passed.append(check_ollama(os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"), [llm_model]))
     print("\nReady." if all(checks_passed) else "\nSome checks failed, see above.")
 
 

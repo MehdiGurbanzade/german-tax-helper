@@ -12,7 +12,7 @@
   {"question": "What tax allowance do I get for my children?", "language": "en", "expected": ["§ 32 EStG"], "must_contain": ["3[ .,]?414"], "must_not_contain": []},
   {"question": "Up to which income do I pay no income tax at all?", "language": "en", "expected": ["§ 32a EStG"], "must_contain": ["12[ .,]?348"], "must_not_contain": []},
   {"question": "Ich mache mich selbstständig und verdiene wenig. Muss ich Umsatzsteuer auf meinen Rechnungen ausweisen?", "language": "de", "expected": ["§ 19 UStG"], "must_contain": ["25[ .,]?000", "100[ .,]?000"], "must_not_contain": []},
-  {"question": "Which products are taxed at the reduced VAT rate of 7 percent?", "language": "en", "expected": ["§ 12 UStG"], "must_contain": ["Anlage 2|Lebensmittel|food|Bücher|books"], "must_not_contain": []},
+  {"question": "Which products are taxed at the reduced VAT rate of 7 percent?", "language": "en", "expected": ["§ 12 UStG"], "must_contain": ["Anlage 2|Annex 2|Lebensmittel|food|Bücher|books"], "must_not_contain": []},
   {"question": "Die Behörde hat gegen mich entschieden, ohne mich vorher anzuhören. Darf sie das?", "language": "de", "expected": ["§ 28 VwVfG"], "must_contain": ["anhör|Anhörung|äußern|heard|hearing"], "must_not_contain": []},
   {"question": "Does an authority have to explain the reasons for its decision in writing?", "language": "en", "expected": ["§ 39 VwVfG"], "must_contain": ["Begründung|begründ|reasons"], "must_not_contain": []},
   {"question": "Muss ich die Steuer trotzdem zahlen, wenn ich Einspruch eingelegt habe?", "language": "de", "expected": ["§ 361 AO"], "must_contain": ["Aussetzung der Vollziehung|suspen"], "must_not_contain": []},
