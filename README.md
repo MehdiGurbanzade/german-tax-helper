@@ -1,6 +1,6 @@
 # German tax and bureaucracy helper
 
-Answers questions about German tax and bureaucracy in plain language and cites the exact legal paragraphs. Runs fully local with Ollama.
+Answers questions about German tax and bureaucracy in plain language and cites the exact legal paragraphs. Runs local with Ollama; if a group key for the FH Kiel course server is set, its bigger model answers first.
 
 Course project for Generative AI (FH Kiel, WiSe 26/27), Richard Sterk and Mehdi Gurbanzade. The plan, architecture and timeline are in [ROADMAP.md](ROADMAP.md).
 
@@ -51,13 +51,15 @@ pip install -r requirements.txt
 
 Copy `.env.example` to `.env`. The defaults work if Ollama runs on the same machine. If your computer is slow, change `LLM_MODEL` to a smaller model here. Model names are never written in the code.
 
+Optional: write your group's key for the course server into `SERVER_API_KEY`. Then the 27B model on the server answers first (about 5 s instead of 20–30 s, and better answers). The server allows 1 000 tokens per minute per group, and one question with its six law texts needs about 3 000, so it answers about one question per minute. Whenever it can't answer (rate limit, no internet), the local model answers instead, so the app always works. Keep the key in `.env` only; it is in `.gitignore`.
+
 ### 5. Check the setup
 
 ```bash
 python check_setup.py
 ```
 
-It checks the Python version, the packages, the connection to Ollama, and whether the models from `.env` are pulled. If everything says OK, you're ready.
+It checks the Python version, the packages, the connection to Ollama, whether the models from `.env` are pulled and, if a key is set, whether the course server is reachable. If everything says OK, you're ready.
 
 ## Building the search index
 
@@ -109,14 +111,15 @@ launchctl setenv OLLAMA_FLASH_ATTENTION 1
 ```
 project/
   app.py                  Streamlit UI
-  check_setup.py          checks Python, packages, Ollama and the model
+  check_setup.py          checks Python, packages, Ollama, the model and the server
+  start.bat               starts the app on Windows with a double click
   taxhelper/
     config.py             reads .env
     laws.py               downloads the law XML and splits it into citable chunks
     embeddings.py         the embedding model
     build_index.py        embeddings + Qdrant index
     retrieval.py          hybrid search (embeddings + BM25)
-    llm.py                sends a prompt to Ollama
+    llm.py                sends a prompt to the course server or, if it can't answer, to Ollama
     prompts.py            all prompts in one place
     citations.py          finds and checks [§ ...] citations
     pipeline.py           search, write, check, judge, and one more round if needed

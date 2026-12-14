@@ -63,6 +63,22 @@ def check_ollama(base_url, wanted_models):
     return all_pulled
 
 
+def check_server(base_url, model, api_key):
+    """Optional: without the server the app still works with the local model only."""
+    import requests
+
+    if not (base_url and model and api_key):
+        return report(True, "no course server set, the local model answers (optional)")
+    try:
+        response = requests.get(f"{base_url}/models", headers={"Authorization": f"Bearer {api_key}"}, timeout=10)
+        response.raise_for_status()
+    except requests.RequestException as error:
+        return report(False, f"server {base_url} not usable ({error.__class__.__name__}); check SERVER_API_KEY")
+    served = {entry["id"] for entry in response.json().get("data", [])}
+    return report(model in served, f"server model {model} available" if model in served
+                  else f"server has no model {model}, only: {', '.join(sorted(served))}")
+
+
 def main():
     checks_passed = [check_python(), check_packages(), check_env_file()]
     try:
@@ -76,6 +92,8 @@ def main():
         print("\nSome checks failed, see above.")
         return
     checks_passed.append(check_ollama(os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"), [llm_model]))
+    checks_passed.append(check_server(os.getenv("SERVER_BASE_URL"), os.getenv("SERVER_MODEL"),
+                                      os.getenv("SERVER_API_KEY")))
     print("\nReady." if all(checks_passed) else "\nSome checks failed, see above.")
 
 
