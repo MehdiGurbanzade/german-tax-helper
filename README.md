@@ -81,10 +81,10 @@ The pipeline evaluation saves its results to `eval/results/<model>.json`. To com
 ## Running the app
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
-It opens in the browser at http://localhost:8501. Type a question, choose the answer language and press *Ask*. Below the answer the app shows which checks passed and the law texts it used, cited ones first. The first start loads the embedding model and takes a minute.
+On Windows a double click on `start.bat` does the same. `python -m` makes sure Streamlit runs with the Python the packages were installed into. It opens in the browser at http://localhost:8501. Type a question, choose the answer language and press *Ask*. Below the answer the app shows which checks passed and the law texts it used, cited ones first. The first start loads the embedding model and takes a minute.
 
 Only one program can open the search index at a time (Qdrant runs inside the process), so stop the app before running an evaluation.
 

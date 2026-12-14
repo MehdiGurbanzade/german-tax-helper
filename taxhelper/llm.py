@@ -25,6 +25,11 @@ def chat(settings: Settings, system: str, user: str, max_tokens: int, json_schem
     }
     if json_schema:
         body["format"] = json_schema
-    response = requests.post(f"{settings.ollama_base_url}/api/chat", json=body, timeout=TIMEOUT_SECONDS)
+    url = f"{settings.ollama_base_url}/api/chat"
+    response = requests.post(url, json=body, timeout=TIMEOUT_SECONDS)
+    # On a 4 GB GPU, loading the model sometimes crashes inside Ollama's CUDA code and Ollama
+    # answers 500. The second load works, so one retry hides this from the user.
+    if response.status_code == 500:
+        response = requests.post(url, json=body, timeout=TIMEOUT_SECONDS)
     response.raise_for_status()
     return response.json()["message"]["content"]
