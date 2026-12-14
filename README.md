@@ -19,10 +19,10 @@ Works on Windows, macOS (also Apple Silicon like the M1) and Linux. On a Mac, us
 ### 2. Get the models
 
 ```bash
-ollama pull qwen3:4b-instruct
+ollama pull qwen3.5:4b
 ```
 
-`qwen3:4b-instruct` is about 2.5 GB. In our evaluation it found and cited the right paragraphs more often than `gemma3` and answered about 2.5 times faster. Ollama runs in the background after installing it. You can check it with `ollama list`.
+`qwen3.5:4b` is about 3.3 GB. It answers when the course server can't. We first used `qwen3:4b-instruct`, which beat `gemma3` in our evaluation; `qwen3.5:4b` is a little slower on a 4 GB GPU, but in our tests it said honestly when the laws don't cover a question instead of citing an unrelated paragraph. Ollama runs in the background after installing it. You can check it with `ollama list`.
 
 ### 3. Create the Python environment
 

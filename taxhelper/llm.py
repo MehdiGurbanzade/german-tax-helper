@@ -56,6 +56,9 @@ def _ollama_chat(settings: Settings, messages: list[dict], max_tokens: int, json
         "model": settings.llm_model,
         "messages": messages,
         "stream": False,
+        # Same reason as on the server: thinking models like qwen3.5 would spend the token budget
+        # on thinking and return an empty answer. Models without thinking ignore this.
+        "think": False,
         # Ollama cuts longer prompts without an error, and its default context is too small
         # for six law texts plus the instructions, so we set it explicitly.
         "options": {"temperature": TEMPERATURE, "num_ctx": settings.context_tokens, "num_predict": max_tokens},
