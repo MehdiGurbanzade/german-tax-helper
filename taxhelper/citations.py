@@ -4,7 +4,9 @@ import re
 from dataclasses import dataclass
 
 CITATION = re.compile(r"\[(§[^\]]+)\]")
-SECTION_AND_LAW = re.compile(r"§\s*(\d+[a-z]?).*?([A-ZÄÖÜ][A-Za-zÄÖÜäöü]+)\s*$")
+# The law is the last word. Models sometimes put the Absatz after it ("§ 17 BMG (1)"), so a
+# trailing "(1)" is allowed.
+SECTION_AND_LAW = re.compile(r"§\s*(\d+[a-z]?).*?([A-ZÄÖÜ][A-Za-zÄÖÜäöü]+)\s*(?:\(\d+[a-z]?\))?\s*$")
 ABSATZ = re.compile(r"Abs\.\s*(\d+[a-z]?)")
 
 

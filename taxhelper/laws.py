@@ -17,6 +17,7 @@ PARAGRAPH_URL = "https://www.gesetze-im-internet.de/{law_id}/__{number}.html"
 MAX_PARAGRAPH_CHARS = 1500
 MAX_CHUNK_CHARS = 2000
 ABSATZ_START = re.compile(r"^\((\d+[a-z]?)\)\s*")
+YEAR_SUFFIX = re.compile(r"\s+\d{4}$")
 
 
 @dataclass(frozen=True)
@@ -67,9 +68,14 @@ def parse_law(xml_path: Path) -> list[LawChunk]:
 
 
 def _law_abbreviation(root: ET.Element) -> str:
-    """The official short name ("AO") is only in the first norm; the others carry "AO 1977"."""
+    """The official short name ("AO") is only in the first norm; the others carry "AO 1977".
+
+    A few laws keep the year in the short name ("KraftStG 2002"). People cite them without it,
+    and the citation check reads the law as the last word, so the year is dropped.
+    """
     header = root.find("norm/metadaten")
-    return (header.findtext("amtabk") or header.findtext("jurabk")).strip()
+    name = (header.findtext("amtabk") or header.findtext("jurabk")).strip()
+    return YEAR_SUFFIX.sub("", name)
 
 
 def law_ids_by_name(laws_dir: Path, law_ids: tuple[str, ...]) -> dict[str, str]:

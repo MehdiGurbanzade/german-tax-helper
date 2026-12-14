@@ -86,7 +86,7 @@ The pipeline evaluation saves its results to `eval/results/<model>.json`. To com
 python -m streamlit run app.py
 ```
 
-On Windows a double click on `start.bat` does the same. `python -m` makes sure Streamlit runs with the Python the packages were installed into. It opens in the browser at http://localhost:8501. Type a question, choose the answer language and press *Ask*. Below the answer are the law texts it cites, each with a link to the official text. Earlier questions of the session are in the sidebar. The first start loads the embedding model and takes a minute.
+On Windows a double click on `start.bat` does the same. `python -m` makes sure Streamlit runs with the Python the packages were installed into. It opens in the browser at http://localhost:8501. Type a question and press *Fragen*. The app answers in German, because the laws are German; English may come back later. Below the answer are the law texts it cites, each with a link to the official text. Earlier questions of the session are in the sidebar. The first start loads the embedding model and takes a minute.
 
 Only one program can open the search index at a time (Qdrant runs inside the process), so stop the app before running an evaluation.
 
@@ -133,4 +133,4 @@ project/
 
 ## Law texts
 
-The laws come from [gesetze-im-internet.de](https://www.gesetze-im-internet.de), the official site of the Federal Ministry of Justice. The XML files are downloaded by the script and are not stored in the repo.
+The laws come from [gesetze-im-internet.de](https://www.gesetze-im-internet.de), the official site of the Federal Ministry of Justice. The XML files are downloaded by the script and are not stored in the repo. Which laws are used is set in `LAWS` in `.env`: 14 federal laws on tax, administrative procedure, registration, ID, citizenship and residence. To add a law, add its folder name from the site (the part after `gesetze-im-internet.de/`) and build the index again.

@@ -23,7 +23,6 @@ MAX_ROUNDS = 2
 # Eight sentences with citations need about 400 tokens; 600 leaves room so no answer is cut short.
 MAX_ANSWER_TOKENS = 600
 MAX_JUDGE_TOKENS = 300
-LANGUAGES = {"de": "German", "en": "English"}
 
 
 class JudgeVerdict(BaseModel):
@@ -49,13 +48,13 @@ class TaxHelper:
         # Taken from the index, so the prompt stays right when LAWS in .env changes.
         self.known_laws = ", ".join(sorted({chunk.law for chunk in self.retriever.chunks}))
 
-    def ask(self, question: str, language_code: str) -> Answer:
+    def ask(self, question: str) -> Answer:
         started = time.time()
         sources = self.retriever.search(question, self.settings.top_k)
         sources_text = format_sources(sources)
         feedback = None
         for round_number in range(1, MAX_ROUNDS + 1):
-            text = self._write(question, sources_text, LANGUAGES[language_code], feedback)
+            text = self._write(question, sources_text, feedback)
             citations = check_citations(text, [chunk.citation for chunk in sources])
             if not citations.cited:
                 # No citation at all means the model found nothing that fits the question. A second
@@ -73,9 +72,8 @@ class TaxHelper:
     def close(self) -> None:
         self.retriever.close()
 
-    def _write(self, question: str, sources_text: str, language: str, feedback: str | None) -> str:
-        instruction = ANSWER_INSTRUCTION.format(language=language, sources=sources_text,
-                                                known_laws=self.known_laws)
+    def _write(self, question: str, sources_text: str, feedback: str | None) -> str:
+        instruction = ANSWER_INSTRUCTION.format(sources=sources_text, known_laws=self.known_laws)
         if feedback:
             instruction += REVISION_NOTE.format(feedback=feedback)
         return chat(self.settings, instruction, question, MAX_ANSWER_TOKENS).strip()

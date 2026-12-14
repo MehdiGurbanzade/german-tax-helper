@@ -4,7 +4,7 @@ Team: Richard Sterk, Mehdi Gurbanzade
 
 ## What we are building
 
-A local web app. You ask a question about German tax or bureaucracy, and the app answers in plain language, in German or English. Every statement points to the exact paragraph it is based on, for example `§ 152 Abs. 1 AO`, and you can open the original law text.
+A local web app. You ask a question about German tax or bureaucracy, and the app answers in plain German. Every statement points to the exact paragraph it is based on, for example `§ 152 Abs. 1 AO`, and you can open the original law text.
 
 We use a small open model in Ollama and give it the right law paragraphs at question time (RAG). This way the citations come from real law text and can be checked, and the model doesn't have to remember paragraph numbers.
 
@@ -26,13 +26,13 @@ We implement two of them: RAG and a multi-step pipeline.
 ## Architecture
 
 ```
-question  +  answer language (DE / EN)
+question (German)
       |
  1. Search       hybrid search over the law paragraphs:
                  embeddings (Qdrant) + BM25 for exact terms like "§ 152",
                  the 6 best paragraphs go to the model
       |
- 2. Write        LLM writes the plain-language answer in the chosen language,
+ 2. Write        LLM writes the plain-language answer in German,
                  only from those paragraphs, with [§ ...] citations
       |
  3. Check        Python: is every cited paragraph really one of the 6?
@@ -45,18 +45,24 @@ question  +  answer language (DE / EN)
 We started with a bigger version (an extra analysis step, PDF upload, a number check, Google ADK).
 It was slower and harder to explain, so we cut it down to these three steps in plain Python.
 
-Laws for the first version (official XML from gesetze-im-internet.de, downloaded by a script):
+Laws (official XML from gesetze-im-internet.de, downloaded by a script). We started with the four
+core laws (AO, EStG, UStG, VwVfG) and then added the federal laws people ask about most often:
 
-| Law | What it covers | Download path |
-|---|---|---|
-| AO | tax procedure: assessments, deadlines, objections, late fees | `ao_1977` |
-| EStG | income tax: deductions, home office, commuting | `estg` |
-| UStG | VAT | `ustg_1980` |
-| VwVfG | general administrative procedure: notices, hearings, deadlines | `vwvfg` |
+| Area | Laws |
+|---|---|
+| Tax procedure | AO |
+| Income tax | EStG, EStDV, LStDV |
+| Other taxes | UStG, KStG, KraftStG |
+| Administrative procedure | VwVfG, VwZG |
+| Registration, ID, citizenship | BMG, PAuswG, StAG |
+| Residence and work of foreigners | AufenthG, BeschV |
+
+The folder names on the site are in `LAWS` in `.env`. State laws (e.g. church tax) are not on the
+federal site.
 
 Each paragraph (§) is one chunk. Long paragraphs are split by Absatz, so a citation can say `§ 9 Abs. 1 EStG`.
 
-The law texts are German. Questions can be German or English, so we use a multilingual embedding model, and the answer language is a switch in the UI.
+The law texts are German, so the app works in German: an English question finds the German law text less reliably. We first had an English/German switch and took it out; it may come back later. The embedding model is multilingual, so an English question still works.
 
 ## How the parts match the course sessions
 

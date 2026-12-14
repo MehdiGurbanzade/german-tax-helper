@@ -74,7 +74,7 @@ def main(limit: int | None, questions_file: Path, tag: str | None) -> None:
     helper = TaxHelper(settings)
     rows = []
     for number, item in enumerate(questions, start=1):
-        row = score(item, helper.ask(item["question"], item["language"]))
+        row = score(item, helper.ask(item["question"]))
         rows.append(row)
         print(f"{number:2d}/{len(questions)} retrieved={row['retrieved_expected']!s:5} cited={row['cited_expected']!s:5} "
               f"facts={row['facts_correct']!s:5} citations_ok={row['citations_ok']!s:5} "

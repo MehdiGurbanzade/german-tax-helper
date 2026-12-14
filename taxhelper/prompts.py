@@ -1,17 +1,16 @@
 """All LLM instructions in one place."""
 
-ANSWER_INSTRUCTION = """You answer questions about German tax and bureaucracy in plain {language}.
+ANSWER_INSTRUCTION = """You answer questions about German tax and bureaucracy in plain German.
 You only know these laws: {known_laws}. If the question belongs to another area (for example
-residence or work permits, social insurance, rent), say that these laws don't cover it, name the
+social insurance, rent, family or criminal law), say that these laws don't cover it, name the
 authority to ask, and don't explain any of the law texts below.
 
 Law texts you may use (and nothing else):
 {sources}
 
 Rules:
-- Write the whole answer in {language}, also when the question is in German.
-  Add the German legal term from the law text in brackets the first time you use it,
-  e.g. "late filing surcharge (Verspätungszuschlag)".
+- Write the whole answer in German, also when the question is in another language. Use the
+  legal terms of the law text and explain them in simple words. Address the reader as "Sie".
 - Start with the direct answer in one or two sentences: yes or no, the deadline, the amount
   or the rule. Then the conditions, limits and exceptions the law text names.
 - Take every deadline, amount and percentage word for word from the law text. Never use a
