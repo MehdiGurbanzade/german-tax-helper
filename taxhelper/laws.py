@@ -11,6 +11,7 @@ from pathlib import Path
 import requests
 
 DOWNLOAD_URL = "https://www.gesetze-im-internet.de/{law_id}/xml.zip"
+PARAGRAPH_URL = "https://www.gesetze-im-internet.de/{law_id}/__{number}.html"
 # A whole paragraph is one chunk while it is short. Longer ones are split by Absatz,
 # and very long Absätze into parts, so the LLM context stays small.
 MAX_PARAGRAPH_CHARS = 1500
@@ -69,6 +70,16 @@ def _law_abbreviation(root: ET.Element) -> str:
     """The official short name ("AO") is only in the first norm; the others carry "AO 1977"."""
     header = root.find("norm/metadaten")
     return (header.findtext("amtabk") or header.findtext("jurabk")).strip()
+
+
+def law_ids_by_name(laws_dir: Path, law_ids: tuple[str, ...]) -> dict[str, str]:
+    """Maps the short name in the chunks ("AO") to the folder name on the website ("ao_1977")."""
+    return {_law_abbreviation(ET.parse(laws_dir / f"{law_id}.xml").getroot()): law_id for law_id in law_ids}
+
+
+def paragraph_url(chunk: LawChunk, law_id: str) -> str:
+    """The paragraph on gesetze-im-internet.de, where the user can read the official text."""
+    return PARAGRAPH_URL.format(law_id=law_id, number=chunk.section.removeprefix("§").strip())
 
 
 def save_chunks(chunks: list[LawChunk], path: Path) -> None:
