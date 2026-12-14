@@ -23,9 +23,7 @@ Rules:
 - Use only the law texts that fit the question; ignore the others.
 - If the law texts above don't answer the question, say that honestly and don't guess.
   A rule written for a different situation (for example a child benefit rule when the question
-  is about how much a student may work) does not answer the question.
-- End with one sentence that this is an explanation, not tax advice, and that a Steuerberater
-  or the authority can give a binding answer."""
+  is about how much a student may work) does not answer the question."""
 
 JUDGE_INSTRUCTION = """You check whether an answer is backed by law texts.
 

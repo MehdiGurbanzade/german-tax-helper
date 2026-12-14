@@ -8,7 +8,7 @@ A local web app. You ask a question about German tax or bureaucracy, and the app
 
 We use a small open model in Ollama and give it the right law paragraphs at question time (RAG). This way the citations come from real law text and can be checked, and the model doesn't have to remember paragraph numbers.
 
-The app explains, it does not give tax advice. Only a Steuerberater may do that, so every answer ends with a one-sentence note that says so.
+The app explains, it does not give tax advice. Only a Steuerberater may do that, so the page shows a one-line note that says so.
 
 ## What the course asks for
 

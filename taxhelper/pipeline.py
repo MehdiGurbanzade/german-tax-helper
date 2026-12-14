@@ -3,7 +3,7 @@
     search (6 law texts) -> write (LLM) -> check citations (Python) -> judge (LLM) -> answer
                               ^-------- a check fails: write again with the feedback --------|
 
-After MAX_ROUNDS the last answer is shown with a warning instead of looping forever.
+After MAX_ROUNDS the last answer is kept, so a failing check can't make it loop forever.
 """
 
 import time
@@ -24,7 +24,6 @@ MAX_ROUNDS = 2
 MAX_ANSWER_TOKENS = 600
 MAX_JUDGE_TOKENS = 300
 LANGUAGES = {"de": "German", "en": "English"}
-NOT_COVERED = "The answer cites no law text, so the laws this app knows probably don't cover this question."
 
 
 class JudgeVerdict(BaseModel):
@@ -40,7 +39,6 @@ class Answer:
     citations: CitationCheck
     judge: JudgeVerdict | None
     rounds: int
-    warning: str | None
     seconds: float
 
 
@@ -62,7 +60,7 @@ class TaxHelper:
             if not citations.cited:
                 # No citation at all means the model found nothing that fits the question. A second
                 # round would only push it to cite a law text that does not answer the question.
-                judge, feedback = None, NOT_COVERED
+                judge = None
                 break
             # The judge only runs when the citations are fine: it costs another LLM call.
             judge = self._judge(text, sources_text) if citations.passed else None
@@ -70,7 +68,7 @@ class TaxHelper:
             if feedback is None:
                 break
         return Answer(text=text, sources=sources, citations=citations, judge=judge, rounds=round_number,
-                      warning=feedback, seconds=time.time() - started)
+                      seconds=time.time() - started)
 
     def close(self) -> None:
         self.retriever.close()
@@ -98,14 +96,12 @@ def format_sources(sources: list[LawChunk]) -> str:
 
 
 def _feedback(citations: CitationCheck, judge: JudgeVerdict | None) -> str | None:
-    """What is wrong with the answer, or None if it passed.
+    """What the model has to fix in the next round, or None if the answer passed.
 
-    The model gets this as the task for the next round and the user sees it as a warning, so it
-    is written for both. An unreadable verdict (None) is no reason to rewrite an answer whose
-    citations are fine.
+    An unreadable verdict (None) is no reason to rewrite an answer whose citations are fine.
     """
     if citations.unknown:
-        return f"These citations are not in the law texts that were found: {', '.join(citations.unknown)}."
+        return f"These citations are not in the given law texts: {', '.join(citations.unknown)}. Only cite the listed law texts."
     if judge is not None and not judge.supported:
         return judge.problems or "Some statements are not backed by the law texts."
     return None
