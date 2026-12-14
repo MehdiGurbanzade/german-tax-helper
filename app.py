@@ -44,12 +44,7 @@ def show_answer(answer: Answer) -> None:
         st.warning(f"Not every check passed, so read this answer with care: {answer.warning}")
     with st.container(border=True):
         st.markdown(answer.text)
-    judge = answer.judge.supported if answer.judge else None
-    st.caption(" · ".join([
-        f"{'✅' if answer.citations.passed else '⚠️'} citations are in the law texts",
-        f"{'✅' if judge else '⚠️' if judge is False else '❔'} judge: answer backed by the law texts",
-        f"{answer.rounds} round{'s' if answer.rounds > 1 else ''}, {answer.seconds:.0f} s",
-    ]))
+    st.caption(f"{answer.rounds} round{'s' if answer.rounds > 1 else ''}, {answer.seconds:.0f} s")
     show_sources(answer)
 
 
