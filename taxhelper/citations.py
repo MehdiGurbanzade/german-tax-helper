@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 CITATION = re.compile(r"\[(§[^\]]+)\]")
 SECTION_AND_LAW = re.compile(r"§\s*(\d+[a-z]?).*?([A-ZÄÖÜ][A-Za-zÄÖÜäöü]+)\s*$")
+ABSATZ = re.compile(r"Abs\.\s*(\d+[a-z]?)")
 
 
 @dataclass(frozen=True)
@@ -33,3 +34,15 @@ def paragraph_key(citation: str) -> tuple[str, str] | None:
     """'§ 9 Abs. 1 EStG' -> ('9', 'estg'), so citations match law texts on paragraph level."""
     match = SECTION_AND_LAW.search(citation.strip())
     return (match.group(1), match.group(2).lower()) if match else None
+
+
+def cites_source(citation: str, source_citation: str) -> bool:
+    """Whether a citation from the answer points to this law text.
+
+    "[§ 152 Abs. 5 AO]" points only to Absatz 5, while "[§ 152 AO]" points to every Absatz of
+    § 152. Comparing paragraphs alone marked all six Absätze of § 152 as cited in the UI.
+    """
+    if paragraph_key(citation) != paragraph_key(source_citation):
+        return False
+    absatz, source_absatz = ABSATZ.search(citation), ABSATZ.search(source_citation)
+    return absatz is None or source_absatz is None or absatz.group(1) == source_absatz.group(1)

@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 import streamlit as st
 
-from taxhelper.citations import paragraph_key
+from taxhelper.citations import cites_source
 from taxhelper.config import load_settings
 from taxhelper.documents import pdf_text
 from taxhelper.service import Explanation, TaxHelper
@@ -146,11 +146,15 @@ def show_checks(explanation: Explanation) -> None:
 
 def show_sources(explanation: Explanation) -> None:
     """Cited law texts first, so the user can check every statement against the original."""
-    cited = {paragraph_key(citation) for citation in explanation.citation_check.get("cited", [])}
-    sources = sorted(explanation.sources, key=lambda source: paragraph_key(source["citation"]) not in cited)
+    cited = explanation.citation_check.get("cited", [])
+
+    def is_cited(source: dict) -> bool:
+        return any(cites_source(citation, source["citation"]) for citation in cited)
+
+    sources = sorted(explanation.sources, key=lambda source: not is_cited(source))
     st.subheader("Law texts")
     for source in sources:
-        mark = "cited" if paragraph_key(source["citation"]) in cited else "found, not cited"
+        mark = "cited" if is_cited(source) else "found, not cited"
         with st.expander(f"{source['citation']} – {source['title']} ({mark})"):
             st.text(source["text"])
 
