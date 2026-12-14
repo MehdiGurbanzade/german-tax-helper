@@ -24,6 +24,7 @@ MAX_ROUNDS = 2
 MAX_ANSWER_TOKENS = 600
 MAX_JUDGE_TOKENS = 300
 LANGUAGES = {"de": "German", "en": "English"}
+NOT_COVERED = "The answer cites no law text, so the laws this app knows probably don't cover this question."
 
 
 class JudgeVerdict(BaseModel):
@@ -58,6 +59,11 @@ class TaxHelper:
         for round_number in range(1, MAX_ROUNDS + 1):
             text = self._write(question, sources_text, LANGUAGES[language_code], feedback)
             citations = check_citations(text, [chunk.citation for chunk in sources])
+            if not citations.cited:
+                # No citation at all means the model found nothing that fits the question. A second
+                # round would only push it to cite a law text that does not answer the question.
+                judge, feedback = None, NOT_COVERED
+                break
             # The judge only runs when the citations are fine: it costs another LLM call.
             judge = self._judge(text, sources_text) if citations.passed else None
             feedback = _feedback(citations, judge)
@@ -92,14 +98,14 @@ def format_sources(sources: list[LawChunk]) -> str:
 
 
 def _feedback(citations: CitationCheck, judge: JudgeVerdict | None) -> str | None:
-    """What the model has to fix in the next round, or None if the answer passed.
+    """What is wrong with the answer, or None if it passed.
 
-    An unreadable verdict (None) is no reason to rewrite an answer whose citations are fine.
+    The model gets this as the task for the next round and the user sees it as a warning, so it
+    is written for both. An unreadable verdict (None) is no reason to rewrite an answer whose
+    citations are fine.
     """
-    if not citations.cited:
-        return "The answer has no citations. Add the source in square brackets after every statement about the law."
     if citations.unknown:
-        return f"These citations are not in the given law texts: {citations.unknown}. Only cite the listed law texts."
+        return f"These citations are not in the law texts that were found: {', '.join(citations.unknown)}."
     if judge is not None and not judge.supported:
         return judge.problems or "Some statements are not backed by the law texts."
     return None
