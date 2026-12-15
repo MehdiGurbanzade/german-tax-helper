@@ -38,7 +38,7 @@ def main() -> None:
 
     question = st.text_area("Ihre Frage", height=120,
                             placeholder="z. B. Wie lange habe ich Zeit, Einspruch gegen meinen Steuerbescheid einzulegen?")
-    if st.button("Fragen", type="primary"):
+    if st.button("Fragen", type="primary", icon=":material/send:"):
         if question.strip():
             with st.spinner("Gesetzestexte werden durchsucht und die Antwort wird geschrieben ..."):
                 answer = load_helper().ask(question)
@@ -70,10 +70,11 @@ def show_earlier(index: int) -> None:
 
 
 def show_answer(question: str, answer: Answer) -> None:
-    st.markdown(f"**Frage:** {question}")
-    with st.container(border=True):
+    with st.chat_message("user", avatar=":material/person:"):
+        st.markdown(question)
+    with st.chat_message("assistant", avatar=":material/balance:"):
         st.markdown(answer.text)
-    show_cited_laws(answer)
+        show_cited_laws(answer)
 
 
 def show_cited_laws(answer: Answer) -> None:
@@ -83,9 +84,9 @@ def show_cited_laws(answer: Answer) -> None:
     if not cited:
         return
     law_ids = load_law_ids()
-    st.subheader("Gesetzestexte")
+    st.markdown("**Gesetzestexte**")
     for chunk in cited:
-        with st.expander(f"{chunk.citation} – {chunk.title}"):
+        with st.expander(f"{chunk.citation} – {chunk.title}", icon=":material/menu_book:"):
             st.text(chunk.text)
             st.markdown(f"[Amtlicher Text auf gesetze-im-internet.de]({paragraph_url(chunk, law_ids[chunk.law])})")
 

@@ -4,3 +4,26 @@ toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false
+
+# The same colours and fonts as our slides. Without internet the fonts fall back to the system font.
+[theme]
+base = "light"
+primaryColor = "#0E3B34"
+backgroundColor = "#EEF3E6"
+secondaryBackgroundColor = "#FAFCF6"
+textColor = "#1F3B35"
+linkColor = "#C2412D"
+borderColor = "#D3DFCB"
+showWidgetBorder = true
+baseRadius = "large"
+buttonRadius = "full"
+font = "Public Sans:https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600&display=swap"
+headingFont = "Inter Tight:https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&display=swap"
+headingFontWeights = [700, 600, 600, 600, 600, 600]
+
+[theme.sidebar]
+backgroundColor = "#0E3B34"
+secondaryBackgroundColor = "#164A41"
+textColor = "#EEF3E6"
+primaryColor = "#FF6F59"
+borderColor = "#2A5C52"
