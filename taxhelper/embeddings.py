@@ -20,6 +20,7 @@ def get_model(model_name: str, device: str | None = None) -> SentenceTransformer
 
 def embed_chunks(model: SentenceTransformer, chunks: list[LawChunk]) -> list[list[float]]:
     texts = [passage_text(chunk) for chunk in chunks]
+    # Normalized: every vector has the same length, so only its direction (the meaning) counts.
     return model.encode(texts, normalize_embeddings=True, batch_size=32, show_progress_bar=True).tolist()
 
 

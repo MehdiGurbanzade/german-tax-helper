@@ -3,10 +3,12 @@
 import re
 from dataclasses import dataclass
 
+# Text in square brackets that starts with §, for example [§ 17 Abs. 1 BMG].
 CITATION = re.compile(r"\[(§[^\]]+)\]")
 # The law is the last word. Models sometimes put the Absatz after it ("§ 17 BMG (1)"), so a
 # trailing "(1)" is allowed.
 SECTION_AND_LAW = re.compile(r"§\s*(\d+[a-z]?).*?([A-ZÄÖÜ][A-Za-zÄÖÜäöü]+)\s*(?:\(\d+[a-z]?\))?\s*$")
+# "Abs. 3" -> "3"
 ABSATZ = re.compile(r"Abs\.\s*(\d+[a-z]?)")
 
 

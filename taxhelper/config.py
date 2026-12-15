@@ -14,8 +14,11 @@ class Settings:
     embedding_model: str
     law_ids: tuple[str, ...]
     data_dir: Path
+    # How many law texts the model gets for one question.
     top_k: int
+    # Context size for Ollama. If it is too small, Ollama silently drops part of the prompt.
     context_tokens: int
+    # "cpu" keeps the small GPU free for the LLM; None means: use the GPU if there is one.
     query_embedding_device: str | None
     # Optional OpenAI-compatible server (the course server). Without all three, only Ollama is used.
     server_base_url: str | None

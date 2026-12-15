@@ -10,8 +10,10 @@ from taxhelper.config import Settings
 from taxhelper.embeddings import embed_query, get_model, passage_text
 from taxhelper.laws import LawChunk, load_chunks
 
-# Reciprocal rank fusion constant from Cormack et al. (2009); 60 is the usual default.
+# Reciprocal rank fusion (RRF). 60 is the usual value from the original paper (Cormack et al.,
+# 2009); it stops the first places of one list from counting too much.
 RRF_K = 60
+# Each search method gives its 30 best texts; the fusion picks the final 6 from these.
 CANDIDATES_PER_METHOD = 30
 # Matches references like "§ 152 AO", "§§ 9a EStG" or "§ 19 Abs. 1 UStG" in a question.
 REFERENCE = re.compile(r"§§?\s*(\d+[a-z]?)(?:\s+Abs(?:atz|\.)?\s*\d+[a-z]?)?\s+([A-Za-zÄÖÜäöü]+)")
@@ -52,6 +54,7 @@ class LawRetriever:
     def _bm25_ranking(self, query: str) -> list[int]:
         scores = self.bm25.get_scores(tokenize(query))
         ranked = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)
+        # Score 0 means not one word of the question is in the text.
         return [index for index in ranked[:CANDIDATES_PER_METHOD] if scores[index] > 0]
 
     def _referenced_chunks(self, query: str) -> list[int]:

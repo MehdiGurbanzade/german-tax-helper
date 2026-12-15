@@ -45,6 +45,8 @@ def check_env_file():
 
 
 def check_ollama(base_url, wanted_models):
+    # Imported here, not at the top: if requests is missing, the script should still run
+    # and say so in check_packages instead of crashing at the first line.
     import requests
 
     try:
@@ -85,6 +87,7 @@ def main():
         from dotenv import load_dotenv
         load_dotenv()
     except ImportError:
+        # check_packages has already reported it; the other checks still run.
         pass
     llm_model = os.getenv("LLM_MODEL")
     if not llm_model:

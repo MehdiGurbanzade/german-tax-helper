@@ -4,4 +4,3 @@ __pycache__/
 data/
 *.pyc
 .ipynb_checkpoints/
-eval/results/

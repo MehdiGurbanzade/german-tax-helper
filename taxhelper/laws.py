@@ -16,6 +16,7 @@ PARAGRAPH_URL = "https://www.gesetze-im-internet.de/{law_id}/__{number}.html"
 # and very long Absätze into parts, so the LLM context stays small.
 MAX_PARAGRAPH_CHARS = 1500
 MAX_CHUNK_CHARS = 2000
+# An Absatz starts with its number in brackets, for example "(3) Die Frist ...".
 ABSATZ_START = re.compile(r"^\((\d+[a-z]?)\)\s*")
 YEAR_SUFFIX = re.compile(r"\s+\d{4}$")
 
@@ -101,6 +102,7 @@ def load_chunks(path: Path) -> list[LawChunk]:
 
 
 def _chunk_paragraph(law: str, section: str, title: str, absaetze: list[str]) -> list[LawChunk]:
+    # "AO" + "§ 152" -> "ao-p152": an id without spaces or special characters.
     base_id = f"{law}-{section}".replace(" ", "").replace("§", "p").lower()
     full_text = "\n".join(absaetze)
     if len(full_text) <= MAX_PARAGRAPH_CHARS:
@@ -111,6 +113,7 @@ def _chunk_paragraph(law: str, section: str, title: str, absaetze: list[str]) ->
         match = ABSATZ_START.match(text)
         absatz = match.group(1) if match else None
         for part, part_text in enumerate(_split_long_text(text)):
+            # Some Absätze have no number; then their position keeps the id unique.
             chunk_id = f"{base_id}-{absatz or index}-{part}"
             chunks.append(LawChunk(chunk_id, law, section, absatz, title, part_text))
     return chunks
@@ -121,6 +124,7 @@ def _split_long_text(text: str) -> list[str]:
     if len(text) <= MAX_CHUNK_CHARS:
         return [text]
     parts, current = [], ""
+    # ";" counts as a sentence end too, because long legal lists end each point with ";".
     for sentence in re.split(r"(?<=[.;])\s+", text):
         if current and len(current) + len(sentence) > MAX_CHUNK_CHARS:
             parts.append(current.strip())
@@ -139,6 +143,7 @@ def _element_text(element: ET.Element) -> str:
         skip = node.tag == "SUP" and node.get("class") == "Rec"
         if node.text and not skip:
             pieces.append(node.text)
+        # List and table cells have no space between them in the XML, so words would stick together.
         if node.tag in ("DT", "DD", "LA", "Row"):
             pieces.append(" ")
         for child in node:

@@ -23,6 +23,7 @@ def load_helper() -> TaxHelper:
     return TaxHelper(load_settings())
 
 
+# Read once: opening 14 XML files on every click would make the page slow.
 @st.cache_data
 def load_law_ids() -> dict[str, str]:
     settings = load_settings()
@@ -43,6 +44,7 @@ def main() -> None:
             with st.spinner("Gesetzestexte werden durchsucht und die Antwort wird geschrieben ..."):
                 answer = load_helper().ask(question)
             st.session_state["history"].insert(0, (question.strip(), answer))
+            # The new answer is first in the history list, so show index 0.
             st.session_state["shown"] = 0
         else:
             st.warning("Bitte zuerst eine Frage eingeben.")
